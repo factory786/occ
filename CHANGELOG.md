@@ -67,11 +67,11 @@ Each of these is recorded in `IMPLEMENTATION_PLAN.md` §2 with its evidence.
   builtin with the same implementation. Its single use site is one `when` at
   `org-misc-utils-lotus.el:1008`, so the `require` should go upstream.
 - `org-onchange` is declared in `Cask` and vendored at
-  `deps/activity/archive/`, but **no file requires it** — only comments and
-  `lwarn` log categories mention the name. The same goes for its neighbours
-  `org-mail-misc` and `org-note-mail`. All three load if
-  `-L deps/activity/archive` is added, but that directory is not on the default
-  `load-path`, so the `Cask` entry cannot resolve from a clean checkout.
+  `deps/activity/archive/`, but **no file requires it** and none of the 23
+  functions its three files define is called anywhere in the repo. Moving them
+  to `deps/activity/` would put them on `load-path` but would also ship them
+  inside the `activity` MELPA package (`recipes/activity`), so they stay put
+  until something adopts them.
 - `Cask` omits `list-utils`, `elscreen`, `session` and `undo-tree`, all required
   to load.
 - Org version drift: declared `9.6.9` vs `9.7.11` shipped with Emacs 30.1. The
