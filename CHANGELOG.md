@@ -14,6 +14,26 @@ entries diff against.
 
 ### Documentation
 
+- Recorded how a filter chain composes: each stage's `seq-closure-fn` is the
+  previous filter's **selectable** closure, so a stage only sees what the inner
+  stage marked selectable. This is why `:incremental` after `:positive` pivots
+  over the positive subset only.
+- Recorded the scale trap in the filter engine: threshold points are computed
+  with the **select** rank function, while the display filter compares
+  **display** ranks against those points, so the two must share a scale. This is
+  the precise mechanism behind the editor list showing an unpruned tree
+  (display ranks 0 vs a positive pivot).
+- Recorded that a cons spec `(KEYWORD RANK-FN)` overrides the rank function for
+  that spec and for the specs following it, not for those preceding it.
+- `dir` / `filter-dir` are the same parameter and both names stay (Q14): `dir`
+  inside the small functions, `filter-dir` at larger scope, each internally
+  consistent. Downgraded from a gap to a documented convention.
+- Q13 (which shape the user-supplied priority lattice should take) is recorded as
+  a **future requirement** to decide and implement, not settled now.
+- Q15: the example `level` property belongs in both the shipped property file and
+  `occ-skeleton.txt`.
+
+
 - Recorded that `dir` (comparator/incrementor argument) and `filter-dir`
   (dynamic-filter slot, `:filter-dir` keyword) are **one parameter**, set by the
   leading bare `t`/`nil` of a spec list. Three names for the knob that

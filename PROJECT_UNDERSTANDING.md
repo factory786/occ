@@ -343,6 +343,40 @@ and RET refuses non-selectable rows (`occ-helm-method.el:112-127`):
 non-selectable" is implemented exactly this way, and no separate ancestor-
 injection pass exists (none is needed).
 
+**How a chain composes.** Each dynamic filter's `seq-closure-fn` is *the previous
+filter's **selectable** closure*, not its sequence:
+
+```elisp
+(seq-closure-fn (if prev
+                    (occ-obj-dyn-filter-selectable-filter-closure-fn prev)
+                  #'(lambda () sequence)))
+```
+
+So a stage only ever sees what the inner stage marked selectable. That is why
+`:incremental` chained *after* `:positive` pivots over the positive subset only
+(Q5) — composition is by selectable output, not by raw sequence.
+
+**One scale trap.** The threshold points are computed with the **select** rank
+function, while the display filter compares **display** ranks against those same
+points:
+
+```elisp
+(setf points (funcall points-fn obj (funcall seq-closure-fn) :rank rank-select-fn))
+...
+(let ((rank (funcall rank-display-fn ctsk)))
+  (occ-obj-filter-comparator compare-fn rank (nth pivot points) filter-dir))
+```
+
+The two functions must therefore return numbers on the same scale. They do for
+the clock-in list (`occ-obj-rank` and `occ-obj-rank-max-decendent` are both rank
+units, and the subtree max is >= the task's own rank). They do **not** for the
+editor list — see §5.3.
+
+**Per-spec rank override.** A spec may be a cons `(KEYWORD RANK-FN)`; that
+function is taken as `rank-select-fn` for that spec **and for the specs that
+follow it**, because it is threaded into the recursive call, while specs
+*preceding* it keep the value passed in (`occ-filter-base.el:341-347`).
+
 ### 4.3 What the direction knob actually does
 
 ```elisp
@@ -370,6 +404,13 @@ has no notion of tree level.
 So "the leading `t`/`nil` in a spec list" and "the `dir` argument" and
 "`filter-dir`" are the same knob; the bare element is what sets `filter-dir` for
 the rest of the chain (`occ-filter-base.el:373`).
+
+**Author's convention (Q14): keep both names.** `dir` is the name inside the
+small functions; `filter-dir` is the name at the larger scope (slot, keyword,
+builder). Each function is internally consistent, so this is a deliberate
+readability convention rather than an inconsistency to fix. A reader should know
+they are the same parameter — which is why it is recorded here — but no rename is
+planned.
 
 ---
 
@@ -494,8 +535,11 @@ not nil (`occ-rank.el:570-575`):
                                    (occ-obj-ctx obj)))   ; live ctx, not nil
 ```
 
-For unmatched tasks the contextual subtree max is 0. With `dir = nil` the
-display test is `pivot >= display-rank`, i.e. `pivot >= 0` — **always true**, so
+`occ-obj-ctx` on a `ctsk` returns its stored ctx slot
+(`occ-obj-accessor.el:145-147`), which is the live context. For unmatched tasks the
+contextual subtree max is 0, while the threshold points come from the **nil-ctx
+select ranks** (§4.2, scale trap) and are therefore positive. With `dir = nil` the
+display test is `pivot >= display-rank`, i.e. `positive >= 0` — **always true**, so
 every task is displayed and nothing is pruned. Meanwhile the selectable set is
 the bottom slice of the nil-ctx distribution. The user sees the whole tree with a
 seemingly arbitrary subset selectable. That is the observed "did not get desired
@@ -618,16 +662,16 @@ Settled (author):
 | Q10 | Should the example grow a `level` property as a worked demonstration of user-defined rank policy? | Can be — approved as an example-layer addition, not required by the framework (G22). |
 | Q11 | Should the header of `occ-property-methods.el` declare itself the user's file? | Yes — the author forgot to state it; it must say so, and `doc/occ-property-methods.org` with it (G22). |
 | Q12 | Should the priority lattice be user configuration rather than called from `occ-initialize`? | Yes — it is for the final user. Core currently installs it at `occ.el:325`, which contradicts the black-box rule (G23). |
+| Q13 | Which shape should the lattice take? | **Deferred** — recorded as a future requirement to decide and implement, not settled now (G23). |
+| Q14 | Unify `dir` and `filter-dir`? | No. Deliberate convention: `dir` inside small functions, `filter-dir` at larger scope; each function is internally consistent (§4.3). |
+| Q15 | Does the example's `level` property ship in the file or in `occ-skeleton.txt`? | Both — the skeleton as the copy-paste template, the shipped file as a worked example. |
 
 Still open:
 
-1. **How should the user supply the lattice?** Three shapes are possible: a
+1. **Which shape for the lattice (Q13)?** Deferred to a future requirement: a
    user-defined `occ-do-priority-initialize` that core no longer calls, a
    `defcustom` holding the ineq specs, or an example block in the user's property
    file. The last matches §1.5 best; the first is least invasive.
-2. **Should `dir` and `filter-dir` be one name?** They are one parameter (§4.3);
-   `dir` is the function-level name and `filter-dir` the slot/keyword name.
-   Unifying them is a code change, so it stays open until implementation.
-3. **Does the example's `level` property belong in the shipped file or only in
-   `occ-skeleton.txt`?** The skeleton is the documented template; a shipped
-   property is a stronger demonstration but also more code the user must delete.
+
+No other question is open at the level of understanding. Everything else in this
+document is either verified behaviour or a settled decision.
