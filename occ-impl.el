@@ -20,7 +20,18 @@
 
 ;;; Commentary:
 
-;; 
+;; occ-impl.el is the implementation half of the OCC property protocol
+;; split.  It defines the `occ-obj-impl-*' cl-defgenerics with general
+;; default methods: `occ-obj-impl-rank' (0), `occ-obj-impl-prop=' (equal),
+;; `occ-obj-impl-matches', `occ-obj-impl-has-p', `occ-obj-impl-list-p'
+;; (nil), `occ-obj-impl-to-org' / `occ-obj-impl-from-org' (identity),
+;; `occ-obj-impl-values', `occ-obj-impl-get', `occ-obj-impl-require-p',
+;; `occ-do-impl-operation' and `occ-do-impl-checkout'.  Per-property
+;; `(eql prop)' methods live in occ-property-methods.el; :around methods
+;; catch missing user-agent reads and force property drawers on writes.
+
+;;
+;; See doc/occ-design.org for the full design.
 
 ;;; Code:
 
@@ -255,6 +266,8 @@ return ORG compatible value."
                                    (ctx occ-obj-ctx)
                                    (property symbol)
                                    (operation symbol))
+  "Impl-values default method for CTX: always returns nil with no
+candidate values for PROPERTY and OPERATION."
   (let ((tsk   (occ-obj-tsk tsk))
         (ctx   (occ-obj-ctx ctx))
         (value (occ-obj-get-property ctx
@@ -268,6 +281,8 @@ return ORG compatible value."
                                    (ctx null)
                                    (property symbol)
                                    (operation symbol))
+  "Impl-values default method for a null CTX: always returns nil
+with no candidate values for PROPERTY and OPERATION."
   (let ((tsk   (occ-obj-tsk tsk))
         (ctx   (occ-obj-ctx ctx)))
     ;; (occ-error "Define for op %s and prop %s"
@@ -303,6 +318,8 @@ return ORG compatible value."
 (cl-defmethod occ-obj-impl-checkout-p ((obj occ-obj-ctx)
                                        (prop symbol)
                                        value)
+  "Impl-checkout-p default method: checkout of PROP with VALUE
+from CTX is always supported."
   t)
 
 
@@ -325,6 +342,8 @@ return ORG compatible value."
 
 
 (cl-defmethod occ-obj-impl-inheritable-p ((property symbol))
+  "Stub: not yet implemented (signals occ-error). Default method
+of occ-obj-impl-inheritable-p for an unlisted PROP would return t."
   (occ-error "Define (cl-defmethod occ-obj-impl-inheritable-p ((prop (eql %s))) ... t or nil ...)")
   t)
 

@@ -20,7 +20,18 @@
 
 ;;; Commentary:
 
+;; occ-clock-report.el provides a thin OCC wrapper around the
+;; vendored org-clock-report package for inserting clock reports.
+;; Its single function occ-clock-plain-report-tree inserts a plain
+;; clock report tree at MARKER via org-clock-plain-report-tree, using
+;; "*" headline characters and inserting both content and notes, with
+;; the report block chosen interactively by
+;; occ-util-select-from-sym-list over the standard org clock ranges
+;; (today, thisweek, thismonth, thisyear, lastweek, lastmonth,
+;; lastyear, untilnow, interactive).  It is used by the Report action
+;; in occ-obj-simple.el.
 ;;
+;; See doc/occ-design.org for the full design.
 
 ;;; Code:
 
@@ -35,6 +46,10 @@
 
 
 (defun occ-clock-plain-report-tree (marker)
+  "Insert a plain clock report tree at MARKER.
+Picks the block range interactively with occ-util-select-from-sym-list
+and inserts the report through org-clock-plain-report-tree with the
+* headline character and both content and notes enabled."
   (let ((range '(today ;check org-clock-special-range
                  thisweek
                  thismonth

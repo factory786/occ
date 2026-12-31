@@ -20,7 +20,19 @@
 
 ;;; Commentary:
 
+;; occ-obj-utils.el holds small utilities of the OCC object model layer,
+;; mostly around the `occ-return' selection result protocol.
 ;;
+;; `occ-obj-return-tranform' rewrites an `occ-ap-normal' action pack so
+;; that every action returns an `occ-return' tagged value (for
+;; `occ-ap-transf' it adapts the transformer instead), while
+;; `occ-obj-return-in-labels-p', `occ-obj-return-get-value' and
+;; `occ-obj-return-get-label' inspect `occ-return' objects.  It also
+;; defines the collection spec helpers `occ-specs' and `occ-valid-spec-p'
+;; (only `:tree' and `:list' are valid specs).  Object model layer, core
+;; plumbing.
+;;
+;; See doc/occ-design.org for the full design.
 
 ;;; Code:
 
@@ -80,29 +92,38 @@ return occ-return-label."
 
 
 (cl-defmethod occ-obj-return-in-labels-p (retval &rest label)
+  "Default method for a plain RETVAL: return RETVAL itself.
+Non-nil only when RETVAL is set.  LABEL is ignored."
   (ignore label)
   retval)
 
 (cl-defmethod occ-obj-return-in-labels-p ((retval occ-return) &rest label)
+  "Return non-nil when the label of occ-return RETVAL is one of LABEL."
   (memq (occ-return-label retval)
         label))
 
 
 (cl-defmethod occ-obj-return-get-value (retval)
+  "Default method for a plain RETVAL: return RETVAL itself."
   retval)
 
 (cl-defmethod occ-obj-return-get-value ((retval occ-return))
+  "Return the value carried by the occ-return RETVAL."
   (occ-return-value retval))
 
 
 (cl-defmethod occ-obj-return-get-label (retval)
+  "Default method for a plain RETVAL: return RETVAL itself."
   retval)
 
 (cl-defmethod occ-obj-return-get-label ((retval occ-return))
+  "Return the label of the occ-return RETVAL."
   (occ-return-label retval))
 
 
 (defun occ-specs ()
+  "Return the occ-cl-method-param-case template for the
+occ-obj-make-collection method signature."
   ;; (occ-cl-method-param-case '(occ-obj-make-collection (`((head ,val)) val)))
   (occ-cl-method-param-case '(occ-obj-make-collection (`(string symbol (eql ,val) list integer integer) val))))
 
@@ -124,6 +145,8 @@ return occ-return-label."
   
 
 (defun occ-valid-spec-p (spec)
+  "Return non-nil when SPEC is a valid collection spec kind.
+Only :tree and :list are valid."
   (memq spec (list :tree :list)))
 
 ;;; occ-obj-utils.el ends here

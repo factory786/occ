@@ -20,7 +20,21 @@
 
 ;;; Commentary:
 
+;; occ-tree-tsk.el builds hierarchical (tree) task collections in OCC.
 ;;
+;; `occ-tree-tsk-build' recursively maps the subheadings of an org file
+;; into `occ-tree-tsk' snapshots, splicing in extra tasks from the
+;; `:SUBTREEFILE' property and filling the `subtree', `children-count'
+;; and `descendant-weight' slots; `occ-tree-trim' then prunes the result
+;; down to a collection's `limit'.  Tree walking uses the generic walkers
+;; from occ-tree.el, specialized for task trees by `occ-tree-tsk-subtree'
+;; and re-exported as `occ-mapcar-tree-tsks', `occ-mapc-tree-tsks' and
+;; `occ-remove-if-not-tree-tsks'; `occ-org-map-subheading' iterates
+;; subheadings.  `occ-obj-drived-tsk-builder' and `occ-obj-build-tsks'
+;; wire the tree builder into the collection API.  Object model layer,
+;; collection building.
+;;
+;; See doc/occ-design.org for the full design.
 
 ;;; Code:
 
@@ -60,6 +74,11 @@ if node return nil for PREDICATE"
 
 
 (defun occ-tree-trim (limit subtree)
+  "Trim the heading SUBTREE so that at most LIMIT entries remain.
+Recursively trims each entry subtree with a per entry limit
+proportional to its children count and then drops leading
+entries when SUBTREE exceeds LIMIT. Returns SUBTREE unchanged
+when LIMIT is not positive."
   (if (> limit 0)
       (let ((count (length subtree)))
         (occ-debug "occ-tree-trim: limit %s, count %d" limit count)
@@ -220,12 +239,18 @@ TSK-BUILDER-AT-POINT function e.g. occ-collect-tsk"
 (cl-defmethod occ-obj-drived-tsk-builder ((collection occ-tree-collection)
                                           &optional
                                           subtree-level)
+  "Return the derived tsk builder for occ-tree-collection.
+The returned function builds the recursive task tree of FILE
+with occ-tree-tsk-build at the optional SUBTREE-LEVEL."
   #'(lambda (file)
       (occ-tree-tsk-build file
                           collection
                           subtree-level)))
 
 (cl-defmethod occ-obj-build-tsks ((collection occ-tree-collection))
+  "Build the task list of the occ-tree-collection COLLECTION.
+Maps the derived builder over the collection roots and trims the
+result with occ-tree-trim to the collection limit."
   (let ((depth (occ-obj-collection-depth collection))
         (limit (occ-obj-collection-limit collection))
                ;; TODO: use collection-limit to limit childs it can be null pr 0

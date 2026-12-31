@@ -20,7 +20,20 @@
 
 ;;; Commentary:
 
+;; occ-prop-gen-misc-actions.el generates the misc helm actions of the
+;; OCC property protocol at runtime; it is the "Misc" generator
+;; registered in occ-helm-actions-config.el.
 ;;
+;; occ-obj-gen-misc is defined for null, occ-obj-ctx-tsk and occ-obj-ctx
+;; objects: for a contextual task it returns a single "Continue"
+;; occ-callable-normal built by occ-obj-build-callable-normal, otherwise
+;; nil.  The commented-out variant in the source also generated a
+;; "Checkout" callable for the contextual task.
+;;
+;; Layer: generated action layer; sibling of occ-prop-gen-edit-actions.el
+;; and occ-prop-gen-checkout-actions.el, built on occ-prop-base.el.
+;;
+;; See doc/occ-design.org for the full design.
 
 ;;; Code:
 
@@ -40,6 +53,8 @@
 ;; Correct it ???
 (cl-defmethod occ-obj-gen-misc ((obj null)
                                 &param-only param-only)
+  "Return no misc callables when OBJ is null.
+PARAM-ONLY is ignored."
   (ignore obj)
   (ignore param-only)
   nil)
@@ -60,6 +75,10 @@
 
 (cl-defmethod occ-obj-gen-misc ((obj occ-obj-ctx-tsk)
                                 &param-only param-only)
+  "Generate the Continue misc callable for the occ-obj-ctx-tsk OBJ.
+Returns a list holding one occ-callable-normal built by
+occ-obj-build-callable-normal that messages ok continue.  PARAM-ONLY
+is ignored."
   (ignore obj)
   (ignore param-only)
   (let ((continue (occ-obj-build-callable-normal :continue
@@ -69,6 +88,8 @@
 
 (cl-defmethod occ-obj-gen-misc ((obj occ-obj-ctx)
                                 &param-only param-only)
+  "Return no misc callables for a plain occ-obj-ctx OBJ.
+PARAM-ONLY is ignored."
   (ignore obj)
   (ignore param-only)
   nil)

@@ -20,7 +20,17 @@
 
 ;;; Commentary:
 
+;; occ-list-tsk.el builds flat (list) task collections in OCC.
 ;;
+;; `occ-list-tsk-build' maps `org-map-entries' over an org file (or the
+;; current buffer) to produce a flat list of task snapshots, using the
+;; collection's `occ-obj-tsk-builder-at-point' builder;
+;; `occ-obj-drived-tsk-builder' and `occ-obj-build-tsks' implement the
+;; collection API for the roots of an `occ-list-collection'.  It is the
+;; list counterpart of occ-tree-tsk.el.  Object model layer, collection
+;; building.
+;;
+;; See doc/occ-design.org for the full design.
 
 ;;; Code:
 
@@ -57,12 +67,18 @@ TSK-BUILDER-AT-POINT function e.g. occ-collect-tsk"
 (cl-defmethod occ-obj-drived-tsk-builder ((collection occ-list-collection)
                                           &optional
                                           subtree-level)
+  "Return the derived tsk builder for occ-list-collection.
+The returned function builds the flat task list of FILE with
+occ-list-tsk-build at the optional SUBTREE-LEVEL."
   #'(lambda (file)
       (occ-list-tsk-build file
                           collection
                           subtree-level)))
 
 (cl-defmethod occ-obj-build-tsks ((collection occ-list-collection))
+  "Build the task list of the occ-list-collection COLLECTION.
+Maps the derived builder over the collection roots and drops nil
+results. The limit and depth slots are currently ignored."
   (let ((depth (occ-obj-collection-depth collection))
         (limit (occ-obj-collection-limit collection))
         ;; TODO: use collection-limit to limit childs it can be null pr 0

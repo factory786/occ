@@ -21,7 +21,15 @@
 
 ;;; Commentary:
 
+;; occ-util-method.el provides the helm selection driver methods on
+;; `occ-obj-ctx' used by the user-command layer: `occ-do-run-list-select'
+;; (flat list selection with `occ-list-filters'), `occ-do-run-match-select'
+;; (rank-threshold matching with `occ-match-filters'),
+;; `occ-do-run-list-debug-select' (select a task, then pick an action-plan
+;; callable to run on it) and `occ-do-run-list-launch' (select, then choose
+;; and run an action); all are timed `occ-obj-select' invocations.
 ;;
+;; See doc/occ-design.org for the full design.
 
 ;;; Code:
 
@@ -38,6 +46,7 @@
 
 
 (defun occ-obj-list-select-keys ()
+  "Return the value of occ-list-select-keys."
   occ-list-select-keys)
 
 
@@ -211,7 +220,11 @@ must be NIL, using (occ-list-filters) for FILTERS"
              (occ-debug-uncond "occ-helm-list-debug-select((obj occ-ctx)): No selection"))))))
 
 
-(cl-defmethod occ-do-run-list-select-interactive ())
-(cl-defmethod occ-do-run-list-select-get-obj ())
+(cl-defmethod occ-do-run-list-select-interactive ()
+  "Placeholder default method with an empty body; returns nil."
+  nil)
+(cl-defmethod occ-do-run-list-select-get-obj ()
+  "Placeholder default method with an empty body; returns nil."
+  nil)
 
 ;;; occ-util-method.el ends here
