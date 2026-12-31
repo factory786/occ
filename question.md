@@ -56,7 +56,7 @@ Note these two interactive selectors are the main heart of this application
    it used to selected task to edit it propert according to current context, so this task can be matched with current context when calculated
 
 2. HELM-MATCHED-TSK
-   Here simpily we are shown all 
+   Here simpily we are shown all
 
 
 Regarding these helm task selector many thjing need to be taken care
@@ -71,9 +71,10 @@ Regarding these helm task selector many thjing need to be taken care
 
 
 
-- HELM-UNMATCHED-TSK
+* HELM-UNMATCHED-TSK
 
- Here as number of tasks can be very high (as all unmatched tasks are shown) we shows top level parent, 
- 
- 
+ Here as number of tasks can be very high (as all unmatched tasks are shown) we shows top level parent
+
+
+* HELM-MATCHED-TSK
  
