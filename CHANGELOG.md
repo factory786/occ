@@ -14,6 +14,31 @@ entries diff against.
 
 ### Added
 
+- **`WORKFLOW.md`** — how work is requested, planned, implemented and delivered.
+  Three modes (Interactive, Milestone, Bulk Milestone Stack), thirteen
+  non-negotiable gates, the six verification layers, and the delivery rules.
+  Gates worth noting: understand → plan → implement as a hard order; a hard stop
+  for the milestone question batch before any branch or code change; one goal per
+  branch and commit; `deps/` is never ours to patch; `occ-property-methods.el` is
+  the user's file; docs travel with the change in the same commit.
+- **`GOALS.md` rewritten as a goal register** — `OG-1` … `OG-27` with acceptance
+  criteria, status markers (✅ / 🟡 / ⬜ / 🔴 / ⏸), milestone assignment and
+  evidence; a status summary by area; a backlog section. Vision, product goals,
+  non-goals, binding principles and success criteria are kept, now clearly
+  separated from the work register.
+- **Milestone registry, `IMPLEMENTATION_PLAN.md` §7** — M0 documentation baseline
+  (complete), M1 loadable and verifiable, M2 unified dual-policy selector, M3
+  packaging, M4 user layer, M5 stub completion, M6 optional decoupling
+  (deferred). Each milestone names its required goals, exit condition and the
+  phases and gaps it draws on; §7.1 records why the order is what it is; §7.3 is
+  the per-milestone decision log required by the workflow.
+
+### Changed
+
+- `AGENTS.md`, `UNMATCHED_SELECTOR.md` and `PROJECT_UNDERSTANDING.md` now point
+  at the workflow and at the milestone that schedules the selector work.
+
+
 - **`UNMATCHED_SELECTOR.md`** — the next major requirement, specified end to end:
   requirements U1–U7, design, work items U-1…U-8, acceptance criteria A1–A7,
   verification plan, traceability and a definition of done. It turns the author's

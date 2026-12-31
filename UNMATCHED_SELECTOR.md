@@ -1,7 +1,8 @@
 # UNMATCHED_SELECTOR — one engine, two selection policies
 
 **Status: requirement and design settled; not implemented.**
-Requirement **R15** (with **R14** as its behavioural half), gaps **G21**, **G23**.
+**Milestone M2** (`GOALS.md` OG-9 … OG-14), requirement **R15** (with **R14** as
+its behavioural half), gap **G21**.
 Companion: `PROJECT_UNDERSTANDING.md` §4 (engine) and §5 (this feature).
 
 The author's statement of the requirement, verbatim:

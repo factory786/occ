@@ -6,7 +6,12 @@ no usable history — the state below was read from the source.
 
 **Behavioural model lives in `PROJECT_UNDERSTANDING.md`** (trigger → association
 → selection → outcome pipeline, the rank formula, and the filter policy). This
-file covers state and gaps; read that one to understand *how* a clock-in happens.
+file covers state, gaps, phases and the **milestone registry (§7)**; read that
+one to understand *how* a clock-in happens.
+
+**Work is delivered by milestone.** `WORKFLOW.md` defines the process; §7 below
+is the canonical milestone list, and `GOALS.md` records the status of each goal.
+Sections 1–6 are the survey and the detailed plan; §7 is what gets scheduled.
 
 ## 1. What exists
 
@@ -339,3 +344,106 @@ targets. None of the three is evidence of a broken clock engine.
 | Rank cache invalidation is easy to miss on new write paths. | Make "invalidate ranks" part of the `occ-do-operation` contract, and test it (P2.2). |
 | Finishing stubs breaks the "not run ahead" discipline. | Implement in the order above; keep stubs signalling `occ-error` until their turn. |
 | An agent reports "verified" on the strength of a shimmed load. | Any claim must name the shims used and the Emacs/org versions. |
+
+## 7. Milestone registry
+
+This is the canonical milestone list. `WORKFLOW.md` selects milestones from here
+and only from here; `GOALS.md` records each goal's status.
+
+Rules:
+
+- One milestone at a time, earliest incomplete non-deferred first. No skipping.
+- Each goal belongs to exactly one milestone. Goal IDs are `OG-<n>` in
+  `GOALS.md`; a goal not listed here is backlog and cannot be selected.
+- A milestone closes only when every required goal is ✅ or explicitly ⏸ in the
+  authoritative docs. A 🟡 goal keeps the milestone open.
+- Before implementation starts, the mode's question batch is answered and
+  recorded (§7.1).
+
+| Milestone | Name | Required goals | Exit condition | Status |
+|---|---|---|---|---|
+| **M0** | Documentation baseline | OG-1, OG-2, OG-3 | Survey docs exist, every `file:line` resolves, decisions carry stable `Q` IDs, the next requirement is specified | ✅ Complete |
+| **M1** | Loadable and verifiable | OG-4 … OG-8 | From a clean checkout: `cask install`, batch load, `cask build`, ert, and the object-consistency check all run reproducibly on a pinned Emacs/org, and CI enforces them | ⬜ Not started |
+| **M2** | Unified dual-policy selector | OG-9 … OG-14 | The editor list prunes by nil-context rank with the opposite direction; ancestors stay read-only; the clock-in list is unchanged; acceptance criteria A1–A7 hold | ⬜ Not started — **next** |
+| **M3** | Packaging correctness | OG-15 … OG-18 | The MELPA recipe installs and loads the package from a clean environment; versions and dependencies agree | ⬜ Not started |
+| **M4** | User layer and property protocol | OG-19, OG-20, OG-21 | The property file and its org doc declare themselves user code; the lattice is user configuration; a `level` example ships in the file and the skeleton | ⬜ Not started |
+| **M5** | Stub completion | OG-22 … OG-26 | Each named stub is implemented or stays signalling `occ-error` under the "not run ahead" rule | ⬜ Not started |
+| **M6** | Optional decoupling | OG-27 | The package loads outside Spacemacs | ⏸ Deferred |
+
+### 7.1 Why this order
+
+- **M1 before everything.** Without a reproducible load, a compile baseline and a
+  green ert gate, no later claim of "verified" is trustworthy (§4.1, §4.5). The
+  capability exists; the gate does not.
+- **M2 second, though it is the author's priority among features.** It is the
+  only milestone whose failure mode is silent — a selector that lists everything
+  looks like it works. It needs M1's gate to be checked.
+- **M3 after M2.** Packaging is correctness for users, not for the engine, and
+  it is cheap; but a package that installs and mis-selects is worse than one that
+  selects correctly and installs awkwardly.
+- **M4 is user-layer work**, independent of the engine. It follows M2 because
+  the `level` example is only meaningful once the editor policy is settled.
+- **M5 is last among the non-optional** because those stubs are deliberately
+  unfinished (`doc/devel.org`, "not run ahead"). Implementing them early would
+  violate that discipline.
+- **M6 is optional** and deferred: the author's target is Spacemacs.
+
+### 7.2 Milestone detail
+
+#### M0 — Documentation baseline ✅
+
+Scope: `PROJECT_UNDERSTANDING.md` (behaviour model, §1.5 layer split, §7
+decisions), `REQUIREMENTS.md` (R1–R15), `GOALS.md` (register), this plan (gaps
+G1–G23, phases P0–P9), `UNMATCHED_SELECTOR.md` (next requirement),
+`WORKFLOW.md` (process), `CHANGELOG.md`. Evidence: commits `0aa3c3f` … `7b7c96d`
+and the follow-up commits of this milestone.
+
+#### M1 — Loadable and verifiable
+
+Draws on phase **P0** and gaps G1, G2, G18, G19, G20. Ordered goals: OG-4
+(reproducible load), OG-5 (compile baseline), OG-6 (ert triage and gate), OG-7
+(objects check), OG-8 (CI). Deliberately *not* in scope: fixing the 39
+unknown-function warnings beyond recording them, and any feature work.
+
+#### M2 — Unified dual-policy selector
+
+Draws on phase **P9**, gap G21, requirement R15, spec `UNMATCHED_SELECTOR.md`.
+Ordered goals: OG-9 (single spec list), OG-10 (nil-context subtree max), OG-11
+(`ctsk` display rank), OG-12 (editor policy), OG-13 (read-only ancestors),
+OG-14 (`:positive` decision, needed before OG-12 is final). Exit evidence: the
+headless tests of `UNMATCHED_SELECTOR.md` §7 plus a manual Spacemacs pass for
+A2/A3.
+
+#### M3 — Packaging correctness
+
+Draws on phase **P1** and gaps G3, G4, G5, G13, G16, G17. Independent of the
+engine; can be done in any order after M1.
+
+#### M4 — User layer and property protocol
+
+Draws on gaps G22, G23 and decisions Q10, Q11, Q12, Q13 (deferred shape), Q15.
+The only milestone that edits user-layer files rather than core.
+
+#### M5 — Stub completion
+
+Draws on phases **P3–P7** and gaps G6, G7, G8, G9, G10, G11, G12. Order within
+the milestone follows "not run ahead": latent defects first (OG-22), then the
+smallest completion (OG-23 `timebeing`), then unnamed merge (OG-24), then the
+two larger features (OG-25 day workflow, OG-26 resolve-clock).
+
+#### M6 — Optional decoupling ⏸
+
+Draws on phase **P8** and gap G14. Deferred until the author asks for
+non-Spacemacs portability.
+
+### 7.3 Milestone decision log
+
+Answers to the question batch required by `WORKFLOW.md` (gate 2) are recorded
+here, one row per milestone. Decisions with cross-milestone impact also get a
+`Q` entry in `PROJECT_UNDERSTANDING.md` §7.
+
+| Date | Milestone | Question | Decision | Recorded in |
+|---|---|---|---|---|
+| 2026-12-31 | M0 | — | Baseline accepted; no implementation questions yet | this file |
+| — | M1 | — | not asked yet | — |
+| — | M2 | — | not asked yet (see `UNMATCHED_SELECTOR.md` §5.1 for the one known question) | — |

@@ -114,13 +114,17 @@ accurate when changing a file's responsibilities.
 
 ## Survey docs (read before planning work)
 
-- `PROJECT_UNDERSTANDING.md` — **start here.** How a clock-in actually happens
+- `WORKFLOW.md` — **how work is done here**: modes, gates, verification layers,
+  delivery. Read it before starting a milestone.
+- `PROJECT_UNDERSTANDING.md` — **start here for behaviour.** How a clock-in actually happens
   (trigger → association → selection → outcome), the rank formula, the filter
   engine, the two selection policies, and 15 settled decisions. Every claim is
   `file:line`-annotated.
 - `REQUIREMENTS.md` — R1–R14 with implementation pointers.
-- `GOALS.md` — vision, goals, binding principles, success criteria.
-- `IMPLEMENTATION_PLAN.md` — gaps G1–G23, verification feasibility, ordered plan.
+- `GOALS.md` — goal register (`OG-<n>`), status legend, acceptance criteria,
+  evidence, plus vision, product goals, binding principles, success criteria.
+- `IMPLEMENTATION_PLAN.md` — gaps G1–G23, verification feasibility, phases P0–P9,
+  and the **milestone registry (§7)** that work is scheduled from.
 - `UNMATCHED_SELECTOR.md` — **the next major requirement.** Requirements U1–U7,
   design (one engine, two policies; the select/display scale invariant), work
   items U-1…U-8, acceptance criteria A1–A7. Read with §5 of the understanding doc.

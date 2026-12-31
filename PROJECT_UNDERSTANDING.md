@@ -12,9 +12,10 @@ Every claim below is annotated with the code that implements it. Status labels:
 - **[USER-LAYER]** — not implemented *in the shipped example property file*.
   Core is not at fault; the end user supplies these methods (§1.5).
 
-Companion docs: `REQUIREMENTS.md` (R1–R14), `GOALS.md`, `IMPLEMENTATION_PLAN.md`
-(gaps G1–G23, verification §4), `CHANGELOG.md`, `doc/occ-design.org` (canonical
-design).
+Companion docs: `REQUIREMENTS.md` (R1–R15), `GOALS.md` (goal register),
+`IMPLEMENTATION_PLAN.md` (gaps G1–G23, milestone registry §7), `WORKFLOW.md`
+(process), `UNMATCHED_SELECTOR.md` (next requirement), `CHANGELOG.md`,
+`doc/occ-design.org` (canonical design).
 
 ## Contents
 
