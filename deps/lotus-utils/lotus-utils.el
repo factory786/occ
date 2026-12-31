@@ -2,7 +2,7 @@
 
 ;; Copyright (C) 2012  Sharad Pratap
 
-;; Author: Sharad Pratap <sh4r4d _at_ _G-mail_>
+;; Author: Sharad Pratap <>
 ;; Keywords: convenience
 
 ;; This program is free software; you can redistribute it and/or modify
@@ -31,7 +31,7 @@
 
 
 (require 'helm-core)
-(require 'elscreen)
+;; (require 'elscreen)
 (require 'vc)
 (require 'lotus-misc-utils)
 
@@ -64,28 +64,57 @@
 
 ;;;###autoload
 (defun elscreen-keymap-setup ()
-  (progn ;; "Keybinding: Elscreen"
-    (when (featurep 'elscreen)
-      ;;{{ elscreen
+  (progn
+    (progn
+      (turn-off-evil-mode)
       ;; https://github.com/syl20bnr/spacemacs/issues/7372
-      (when (featurep 'evil-states)
-        (require 'evil-states)
-        (define-key evil-emacs-state-map (kbd "C-z") nil))
-      (global-unset-key [C-z])
-      ;; (global-set-key [C-z c] 'elscreen-create)
-      (funcall #'(lambda (symbol value)
-                   (when (boundp 'elscreen-map)
-                     (elscreen-set-prefix-key value))
-                   (custom-set-default symbol value))
-               'elscreen-prefix-key "\C-z")
-      (global-set-key [s-right] 'elscreen-next)
-      (global-set-key [s-left]  'elscreen-previous)
-      (global-set-key [H-right] 'elscreen-move-right)
-      (global-set-key [H-left]  'elscreen-move-left)
-      (global-set-key [M-H-right]    'elscreen-swap))))
-      ;; (global-set-key-if-unbind [H-down]  'elscreen-previous)
-      ;;}}
+      (define-key evil-emacs-state-map (kbd "C-z") nil)
+      (global-unset-key [C-z]))
 
+    (when (featurep 'centaur-tabs)
+      ;; "Keybinding: Centaur-Tabs"
+      ;; (global-set-key [C-z c] 'centaur-tabs-create)
+      (funcall #'(lambda (symbol value)
+                   (when (fboundp 'centaur-tabs-set-prefix-key)
+                     (centaur-tabs-set-prefix-key value))
+                   (custom-set-default symbol value))
+               'centaur-tabs-prefix-key ["s-z"])
+      (global-set-key-if-unbind [C-H-right] 'centaur-tabs-forward)
+      (global-set-key-if-unbind [C-H-left]  'centaur-tabs-backward)
+      (global-set-key-if-unbind [M-H-right] 'centaur-tabs-forward-group)
+      (global-set-key-if-unbind [M-H-left]  'centaur-tabs-backward-group)
+      (global-set-key-if-unbind [M-H-up] 'centaur-tabs-swap))
+
+    (when (featurep 'tab-bar)
+      (defvar lotus-tabs-bar-prefix-map
+        (let ((map (make-sparse-keymap)))
+          (define-key map (kbd "C-a") 'tab-bar-switch-to-prev-tab)
+          (define-key map (kbd "C-c") 'tab-bar-new-tab)
+          (define-key map (kbd "c") 'tab-bar-new-tab)
+          ;; (define-key map (kbd "C-f") 'elscreen-find-file)
+          (define-key map (kbd "C-k") 'tab-bar-close-tab)
+          (define-key map (kbd "k") 'tab-bar-close-tab)
+          (define-key map (kbd "RET") 'elscreen-display-last-message)
+          (define-key map (kbd "C-n") 'tab-bar-switch-to-next-tab)
+          (define-key map (kbd "C-p") 'tab-bar-switch-to-prev-tab)
+          (define-key map (kbd "n") 'tab-bar-switch-to-next-tab)
+          (define-key map (kbd "p") 'tab-bar-switch-to-prev-tab)
+          map))
+      (defvar tab-bar-prefix-key (kbd "C-z"))
+      ;; (define-key tab-bar-map tab-bar-prefix-key lotus-tabs-bar-prefix-map)
+      (global-set-key tab-bar-prefix-key lotus-tabs-bar-prefix-map)
+
+      ;; (spacemacs/set-leader-keys
+      ;;   "C-r" lotus-xref-command-map)
+
+      (global-set-key-if-unbind [s-right] 'tab-bar-switch-to-next-tab)
+      (global-set-key-if-unbind [s-left]  'tab-bar-switch-to-prev-tab)
+      (global-set-key-if-unbind [s-up]    'tab-bar-switch-to-recent-tab)
+      (global-set-key-if-unbind [s-down]  'tab-bar-switch-to-last-tab)
+      (global-set-key-if-unbind [H-right] 'tab-bar-move-tab)
+      (global-set-key-if-unbind [H-left]  'tab-bar-move-tab-backward)
+      (global-set-key-if-unbind [H-down]  'tab-bar-new-tab)
+      (global-set-key-if-unbind [H-up]    'tab-bar-close-tab))))
 
 ;;;###autoload
 (defun resolveip (host)
@@ -100,7 +129,7 @@
 (progn                                  ;debug testing code
   (defvar *test-idle-prints-timer* nil)
 
-;;;###autoload
+  ;;;###autoload
   (defun test-idle-prints (print)
     (if print
         (progn
@@ -121,12 +150,12 @@
       (when *test-idle-prints-timer*
         (cancel-timer *test-idle-prints-timer*))))
 
-;;;###autoload
+  ;;;###autoload
   (defun toggle-test-idle-prints ()
     (interactive)
     (test-idle-prints (null *test-idle-prints-timer*)))
 
-;;;###autoload
+  ;;;###autoload
   (defun lotus-necessary-test ()
     (interactive)
     (test-idle-prints nil)))
@@ -166,5 +195,62 @@
            (assq major-mode develock-keywords-alist))
       (develock-mode -1))
   (highlight-changes-visible-mode -1))
+
+
+(defun run-process (name buffer success-fn program &rest program-args)
+  "run a program in a subprocess with persistant buffer. Return the
+process object for it.
+NAME is name for process.  It is modified if necessary to make it unique.
+BUFFER is the buffer (or buffer name) to associate with the process.
+
+Process output (both standard output and standard error streams)
+goes at end of BUFFER, unless you specify a filter function to
+handle the output.  BUFFER may also be nil, meaning that this
+process is not associated with any buffer.
+
+SUCCESS-FN if non NIL then run it when program is successful.
+
+PROGRAM is the program file name.  It is searched for in `exec-path'
+\(which see).  If nil, just associate a pty with the buffer.  Remaining
+arguments PROGRAM-ARGS are strings to give program as arguments.
+
+If you want to separate standard output from standard error, use
+`make-process' or invoke the command through a shell and redirect
+one of them using the shell syntax.
+
+The process runs in `default-directory' if that is local (as
+determined by `unhandled-file-name-directory'), or \"~\"
+otherwise.  If you want to run a process in a remote directory
+use `start-file-process'."
+  (unless (fboundp 'make-process)
+    (error "Emacs was compiled without subprocess support"))
+  (let* ((buffer (get-buffer buffer))
+         (start-marker (when buffer
+                         (with-current-buffer buffer
+                           (buffer-end 1)))))
+    (make-process :name name
+                  :buffer buffer
+                  :command (if program
+                               (list :command (cons program program-args)))
+                  :sentinel #'(lambda (process event)
+                                "Sentinel to handle process exit status."
+                                (when (string-match-p "finished\\|exited" event)
+                                  (let ((exit-code (process-exit-status process)))
+                                    (if (zerop exit-code)
+                                        (when success-fn
+                                          (funcall success-fn))
+                                      (let* ((end-marker (if buffer
+                                                             (with-current-buffer buffer
+                                                               (buffer-end 1))))
+                                             (text (with-current-buffer buffer
+                                                     (if (and start-marker
+                                                              end-marker)
+                                                         (buffer-substring start-marker
+                                                                           end-marker)
+                                                       (when end-marker (buffer-string))))))
+                                        (error "Process %s failed with exit code %d\n%s"
+                                               (process-name process)
+                                               exit-code
+                                               text)))))))))
 
 ;;; lotus-utils.el ends here

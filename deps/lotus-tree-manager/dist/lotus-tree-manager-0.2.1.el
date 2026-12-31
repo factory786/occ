@@ -2,7 +2,7 @@
 
 ;; Copyright (C) 2019  s
 
-;; Author: s <spratap@merunetworks.com>
+;; Author: s <>
 ;; Keywords: convenience
 ;; Package-Version: 0.2.1
 
