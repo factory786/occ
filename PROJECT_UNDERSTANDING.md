@@ -9,6 +9,8 @@ Every claim below is annotated with the code that implements it. Status labels:
 - **[GAP]** — described as intended, not implemented.
 - **[WRONG]** — the author's description does not match the code; the code is
   quoted so the description can be corrected.
+- **[USER-LAYER]** — not implemented *in the shipped example property file*.
+  Core is not at fault; the end user supplies these methods (§1.5).
 
 Companion docs: `REQUIREMENTS.md` (R1–R13), `GOALS.md`, `IMPLEMENTATION_PLAN.md`
 (gaps G1–G20, verification §4), `doc/occ-design.org` (canonical design).
@@ -19,11 +21,13 @@ Companion docs: `REQUIREMENTS.md` (R1–R13), `GOALS.md`, `IMPLEMENTATION_PLAN.m
 
 Recorded from the author, and confirmed by the code:
 
-1. **Not enough useful contextual properties.** The property framework is
-   complete (R12), but the property *catalogue* is small: `currfile`, `root`,
-   `git-branch`, `timebeing`, `status`, `key`, `current-clock`. Adding one
-   property is cheap (`cl-defmethod`s only), so this is a content gap, not an
-   architecture gap.
+1. **Not enough useful contextual properties.** The framework is complete (R12),
+   but the shipped *catalogue* is ten sample properties (`currfile`, `root`,
+   `git-branch`, `timebeing`, `status`, `key`, `current-clock`, `subtree`,
+   `deadline`, `scheduled`). Since the property implementations are the end
+   user's file (§1.5), this is content in the user layer, not an architecture
+   gap — the framework makes adding one cheap, but nothing ships the properties a
+   particular user actually needs.
 2. **The context→task selection UX is the hard, unsolved part.** This document
    is mostly about that.
 
@@ -45,6 +49,60 @@ there is **one selection pipeline** parameterised by a *filter policy*, and
 | dynamic threshold | `occ-static-filter` → `occ-obj-dyn-filter` pivot, keys `M-<up>`/`M-<down>` |
 
 The rest of this document uses the code names.
+
+---
+
+## 1.5 Two layers: the protocol and the property implementations
+
+This distinction governs every status label below, and it was not written down
+anywhere in the repo until now.
+
+**Core (the framework).** Object model, rank arithmetic, filter engine, helm UI,
+clocking, capture, reflection. It knows *no* concrete property by design; it
+works through the `impl` generics.
+
+**Property implementations (`occ-property-methods.el`).** The implementation layer
+of the property protocol, tangled from `doc/occ-property-methods.org`. For each
+property symbol it supplies `cl-defmethod`s on the `(eql PROP)` specializers of:
+
+```
+occ-obj-impl-occ-prop-p   occ-obj-impl-prop=       occ-obj-impl-rank
+occ-obj-impl-get          occ-obj-impl-list-p     occ-obj-impl-to-org
+occ-obj-impl-from-org     occ-obj-impl-propfmt    occ-obj-impl-require-p
+occ-obj-impl-default      occ-obj-impl-inheritable-p
+occ-do-impl-operation     occ-do-impl-checkout
+```
+
+**Author's rule: this file is the end user's file.** It ships as an initial,
+essential *example* of the protocol. Users are expected to write their own
+property methods and return whatever rank they consider right. For the project
+these are a **black box that must satisfy the protocol only**.
+
+Sample properties shipped (`occ-property-methods.el`): `currfile`, `root`,
+`git-branch`, `timebeing`, `status`, `key`, `current-clock`, `subtree`,
+`deadline`, `scheduled`, plus the non-rank helpers `file` and `increment`.
+
+Consequences:
+
+1. **Rank values are user policy, not core policy.** Anything of the form "should
+   this rank higher?" — including parents-first ordering by tree level — is
+   decided inside a property's rank method (Q1/Q3). Core must not hard-code it,
+   and neither should this document prescribe it. Adding a `level` property with
+   its own rank method is the sanctioned way to express it, not a core change.
+2. **A property's participation is self-declaring.** Membership in the ctx or
+   nil-ctx rank set follows from which methods exist (§5.2), so "missing" a
+   property in a list is not a core bug — it is either a deliberate omission in
+   the user file or an example that has not been written yet.
+3. **One seam, and it is a real one.** Core *does* name sample properties in its
+   default configuration: `occ-do-priority-initialize` (`occ.el:248-259`) declares
+   the priority lattice for `root`, `key`, `status`, `currfile`, `timebeing`,
+   `current-clock`, `git-branch`. A user who renames or drops those properties must
+   adjust the defaults too. Everything else is a genuine black box — the property
+   names inside `(occ-testing ...)` blocks (`occ-prop-base.el:560-569`) are
+   development harnesses, not runtime dependencies.
+4. **Documentation gap.** Neither the file header nor `doc/occ-property-methods.org`
+   says "users provide these" — the Commentary reads as if it were core. Worth
+   stating in the header so the contract is discoverable. **[GAP] doc-only.**
 
 ---
 
@@ -136,6 +194,30 @@ session. `occ-clock.el:288` carries the matching TODO.
 ---
 
 ## 3. Current working: what "matching" means
+
+### 3.0 The priority lattice (what "matters more" means)
+
+Property weights are not constants in the code; they are solved from inequality
+specs. `occ-do-priority-initialize` (`occ.el:248-259`) installs the shipped
+lattice:
+
+```elisp
+(occ-do-add-ineq 'root          "nil > (key + 20)")
+(occ-do-add-ineq 'key           "nil > 10")
+(occ-do-add-ineq 'status        "nil > 2 * root")
+(occ-do-add-ineq 'currfile      "nil > status")
+(occ-do-add-ineq 'timebeing     "nil > currfile")
+(occ-do-add-ineq 'current-clock "nil > timebeing")
+(occ-do-add-ineq 'git-branch    "this > root")
+(occ-do-set-prop-priorities)
+```
+
+Read top to bottom, that is the shipped answer to "which context signal wins":
+`root` dominates `key`, `status` dominates `root` by 2x, then `currfile`,
+`timebeing`, `current-clock` in ascending precedence, with `git-branch` above
+`root` for its own comparison. Weights are recomputed by calc, never hand-tuned
+(N2). Because the lattice is *configuration*, changing match behaviour is an
+`occ-do-add-ineq` call, not a code edit.
 
 ### 3.1 The author's model, corrected
 
@@ -362,9 +444,14 @@ Per-property nil-ctx coverage today:
 | `root` | **no** (only `:185`) | — |
 | `git-branch` | **no** (only `:340`) | — |
 
-So 6 of 9 participate today. The 3 absentees are exactly the pure
-context-*comparison* properties: a path or branch rank is meaningless without a
-context, so their honest nil-ctx value is `0`.
+So 6 of 9 rank-capable properties participate in the shipped example. The 3
+absentees are exactly the pure context-*comparison* properties: a path or branch
+rank is meaningless without a context, so their honest nil-ctx value is `0`.
+
+This is **example-layer coverage, not a core defect** (§1.5): the user file is
+free to define these three, to redefine the other six, or to add properties of
+its own. The framework only requires that a property which wants to participate
+define the method.
 
 Two facts make adding them safe and cheap:
 
@@ -373,7 +460,8 @@ Two facts make adding them safe and cheap:
   exists for exactly that case;
 - nothing else needs editing: no registry, no policy list, no switch.
 
-**[WORKS]** for the six; **[GAP]** for the three.
+**[WORKS]** for the six in the sample; **[USER-LAYER]** for the three — the
+example does not demonstrate that case yet.
 
 ### 5.3 Why the result still was not what the author wanted
 
@@ -452,15 +540,17 @@ degrading to the unnamed-task handler. **[WORKS]**
 3. Add `(ctx null)` methods for `occ-obj-rank-max-decendent-with` (subtree maximum
    over the nil-ctx rank) so the display half prunes by the same numbers the
    select half uses.
-4. Give the three context-comparison properties — `currfile`, `root`,
-   `git-branch` — `(ctx null)` rank methods returning `0`, so the nil-ctx set is
-   all nine properties *deliberately* rather than six by omission (§5.2). No
-   registry edits; reflection picks them up.
-5. Make level preference part of the nil-ctx rank itself — the clean way inside
-   this architecture is a `level`/depth property with `cl-defmethod`s
-   (`occ-property-methods.el` + `occ-obj-impl-rank`), ranked through the existing
-   inequality machinery (`occ-do-add-ineq`), marked inheritable so a parent's
-   level term is visible to its children. No new engine code.
+4. *(user layer, not core)* Demonstrate the nil-ctx case for the three
+   context-comparison properties — `currfile`, `root`, `git-branch` — with
+   `(ctx null)` rank methods returning `0`, so the example shows all nine
+   properties participating rather than six (§5.2). Reflection picks them up; no
+   registry edits.
+5. *(user layer, not core)* Parents-first ordering is expressed as a **property**,
+   e.g. a `level`/depth property whose `occ-obj-impl-rank` returns whatever the
+   user wants, declared inheritable, and given a weight through
+   `occ-do-add-ineq`. Core needs no change for this: rank values are user policy
+   (§1.5). This is the answer to Q1 — a policy in a method, not a knob in the
+   engine.
 6. Keep `dir`; document it as "which end of the rank distribution is kept".
 
 ---
@@ -507,15 +597,17 @@ Settled (author):
 | Q4 | Keep `dir`? | Keep, permanently; it is the mechanism for the opposite-direction policy. |
 | Q5 | `:incremental` after `:positive` intended? | Yes, and the chain grammar stays open for more combinations. |
 | Q6 | Restrict the editor rank to scheduling/effort properties? | No. The rank includes **all** property ranks; each property's rank method must accommodate nil ctx and return an appropriate value. Membership follows from writing the method (§5.2). |
+| Q7 | Should a level/depth property join the nil-ctx rank for parents-first? | Decided **by a property method**, not by the engine. Rank values are user policy; users return whatever rank they consider right (§1.5). |
+| Q8 | Should quitting a non-empty clock-in list change the editor's policy? | No — keep current behaviour. Quitting is a deliberate choice *not* to pick a matched task, which is exactly the signal that the user wants to edit a non-matching task into the list. |
+| Q9 | Are the shipped property methods core or example? | Example. `occ-property-methods.el` is the end user's file: an initial, essential demonstration of the protocol. Core treats it as a black box that satisfies the protocol only. |
 
 Still open:
 
-1. Should a `level`/depth property be added to the nil-ctx rank to produce
-   parents-first, or should the editor list stay rank-only and accept whatever
-   order results?
-2. When the editor list is entered because the user *quit* a non-empty clock-in
-   list, should the quit reason change the editor's policy (e.g. keep the previous
-   ctx)?
-3. What should `currfile`/`root`/`git-branch` return under nil ctx — `0`, or a
-   neutral non-zero baseline? `0` is the honest value for a pure comparison, but
-   it means those three properties contribute nothing to the editor ordering.
+1. Should the shipped example grow a `level` property, purely as a worked
+   demonstration of "user-defined rank policy"? Not required by the framework,
+   but it is the case users will hit first.
+2. Should the header of `occ-property-methods.el` state that it is the user's
+   file and is meant to be replaced? Currently it reads as core (§1.5 point 4).
+3. The priority lattice (§3.0) names seven sample properties. Should the lattice
+   itself be shipped as *user configuration* (an example `occ-do-add-ineq` block
+   the user edits) rather than called from `occ-initialize`?

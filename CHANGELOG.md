@@ -12,6 +12,33 @@ entries diff against.
 
 ## [Unreleased]
 
+### Documentation
+
+- `PROJECT_UNDERSTANDING.md` now separates the two layers of the project: the
+  core framework and `occ-property-methods.el`, which is the **end user's**
+  implementation file (an initial example of the property protocol, meant to be
+  replaced or extended). Core sees properties only through the `impl` generics.
+  Consequences recorded: rank values — including any "higher-level tasks rank
+  higher" policy — belong to a property method, not to the engine; and a
+  property's participation in a rank set follows from which methods exist, so a
+  missing property is a user-layer omission, not a core bug.
+- Recorded the one place where the black-box rule leaks: the default priority
+  lattice in `occ-do-priority-initialize` (`occ.el:248-259`) names seven sample
+  properties, so renaming them requires editing the defaults.
+- Documented the shipped priority lattice as the answer to "which context signal
+  wins" (§3.0): `root`, `key`, `status`, `currfile`, `timebeing`,
+  `current-clock`, `git-branch`, solved by calc rather than hand-tuned.
+- Corrected an earlier claim in this file: the editor list does **not** rank all
+  tasks equally. It builds `occ-ctsk`, whose `occ-obj-rank` deliberately ranks
+  with a nil context (`occ-rank.el:594-600`), so its ranks vary over the
+  context-free properties. The direction knob therefore works as the author
+  intended; the defect is on the display side (see next item).
+- Recorded the concrete cause of the editor list showing an unpruned tree:
+  `rank-display-fn` defaults to `occ-obj-rank-max-decendent`, which on a `ctsk`
+  uses the stored live context (`occ-rank.el:570-575`) and yields 0 for unmatched
+  tasks, so with `dir = nil` the display test always passes.
+
+
 ### Changed
 
 - `deps/info+/info+.el` and `deps/activity/archive/{org-onchange,org-mail-misc,org-note-mail}.el`

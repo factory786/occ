@@ -47,6 +47,7 @@ stay in sync**, and OCC is the thing that keeps them in sync.
 | Runtime reflection over registries | Supported property sets come from scanning `cl-defmethod` signatures. Do not refactor this away. |
 | Not run ahead | Base feature first, advanced feature second. Unfinished features stay as explicit `(occ-error "Implement it.")` stubs. |
 | Read-only contexts | A context is derived state; only tasks (org entries) are writable. |
+| Properties are user code | Concrete properties live in the user's file (`occ-property-methods.el`); core sees them only through the `impl` generics and must not encode their policy. Rank values, including any notion of "higher-level tasks rank higher", belong to a property method. |
 | Cache with invalidation | Ranks are cached per (task, context); every write path must reset the affected ranks. |
 
 ## Success criteria
