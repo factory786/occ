@@ -316,23 +316,64 @@ the context-free properties, and those differ per task.
 
 ### 5.2 Which properties rank without a context
 
-By reflection, `occ-obj-properties-to-calculate-rank` yields a different set per
-`(class, ctx-type)` pair, and `occ-normalize-ineqs.el:62-63` **unions the null and
-ctx sets** when building priorities — evidence that both modes are first-class:
+**Author's rule (settled): the nil-ctx rank includes *all* property ranks. It is
+each property's rank method that must accommodate nil ctx and return an
+appropriate value.** No property list is curated by hand.
+
+That rule is already how the architecture decides membership. The set is derived
+by reflection over `occ-obj-impl-rank` methods specialised for
+`(occ-obj-tsk, null)` (`occ-prop-base.el:355-362`):
 
 ```elisp
-(delete-dups (append (occ-obj-properties-to-calculate-rank 'occ-obj-tsk 'null)
-                     (occ-obj-properties-to-calculate-rank 'occ-obj-tsk 'occ-obj-ctx)))
+(cl-defmethod occ-obj-properties-to-calculate-rank ((class1 symbol) (class2 symbol))
+  (occ-cl-method-param-values 'occ-obj-impl-rank
+                              (list '\` `(,class1 ,class2 (eql ,'(\, val))))
+                              'val))
 ```
 
-| Property | ctx rank | nil-ctx rank |
-|---|---|---|
-| `currfile`, `root`, `git-branch` | yes (`occ-property-methods.el:97,185,340`) | **no method** — must be excluded from the nil set |
-| `timebeing` | yes (`:470`) | yes (`:485`) — remaining budget vs clock sum, 0..100 |
-| `status`, `key`, `current-clock`, `deadline`, `scheduled` | ctx-free methods (`:617,641,664,723,748`) | same methods |
+So a property participates in nil-ctx ranking **iff** it has a `(ctx null)` rank
+method. Writing the method *is* the registration — consistent with R12.
 
-So a nil-context rank is a real, varying number driven by `key`, `status`,
-`current-clock`, `timebeing`, `deadline`, `scheduled`. **[WORKS]**
+The whole nil-ctx chain is already wired end to end, which is strong evidence the
+mode was designed to be used:
+
+| Layer | nil-ctx method |
+|---|---|
+| `occ-obj-rank` on `occ-ctsk` | `occ-rank.el:594-600` (passes `nil` explicitly) |
+| `occ-obj-rank-with` | unspecialised ctx → works |
+| `occ-obj-rank-acquired-with` / `-inheritable-with` / `-nonheritable-with` | unspecialised ctx → works |
+| `occ-obj-ancestor-rank-with` | `occ-rank.el:354` |
+| `occ-obj-calculate-rank` | `occ-rank.el:87-99` |
+| `occ-obj-prop-rank-with` | `occ-rank.el:216-226` |
+| `occ-obj-priority-rank` | `occ-prop-base.el:195-206` |
+| `occ-obj-intf-rank` | `occ-intf.el:62-64` |
+
+Per-property nil-ctx coverage today:
+
+| Property | nil-ctx rank method | nil-ctx value |
+|---|---|---|
+| `status` | yes, `occ-property-methods.el:617` | task status |
+| `key` | yes, `:641` | task key |
+| `current-clock` | yes, `:664` | running clock |
+| `timebeing` | yes, `:485` | remaining budget vs clock sum, 0..100 |
+| `deadline` | yes, `:723` | deadline |
+| `scheduled` | yes, `:748` | scheduled date |
+| `currfile` | **no** (only `:97`, ctx required) | — |
+| `root` | **no** (only `:185`) | — |
+| `git-branch` | **no** (only `:340`) | — |
+
+So 6 of 9 participate today. The 3 absentees are exactly the pure
+context-*comparison* properties: a path or branch rank is meaningless without a
+context, so their honest nil-ctx value is `0`.
+
+Two facts make adding them safe and cheap:
+
+- a property with no declared priority contributes `0` rather than erroring —
+  the `occ-obj-priority-rank` `(ctx null)` override at `occ-prop-base.el:195-206`
+  exists for exactly that case;
+- nothing else needs editing: no registry, no policy list, no switch.
+
+**[WORKS]** for the six; **[GAP]** for the three.
 
 ### 5.3 Why the result still was not what the author wanted
 
@@ -411,12 +452,16 @@ degrading to the unnamed-task handler. **[WORKS]**
 3. Add `(ctx null)` methods for `occ-obj-rank-max-decendent-with` (subtree maximum
    over the nil-ctx rank) so the display half prunes by the same numbers the
    select half uses.
-4. Make level preference part of the nil-ctx rank itself — the clean way inside
+4. Give the three context-comparison properties — `currfile`, `root`,
+   `git-branch` — `(ctx null)` rank methods returning `0`, so the nil-ctx set is
+   all nine properties *deliberately* rather than six by omission (§5.2). No
+   registry edits; reflection picks them up.
+5. Make level preference part of the nil-ctx rank itself — the clean way inside
    this architecture is a `level`/depth property with `cl-defmethod`s
    (`occ-property-methods.el` + `occ-obj-impl-rank`), ranked through the existing
    inequality machinery (`occ-do-add-ineq`), marked inheritable so a parent's
    level term is visible to its children. No new engine code.
-5. Keep `dir`; document it as "which end of the rank distribution is kept".
+6. Keep `dir`; document it as "which end of the rank distribution is kept".
 
 ---
 
@@ -461,15 +506,16 @@ Settled (author):
 | Q3 | Hide tasks matched elsewhere? | No. |
 | Q4 | Keep `dir`? | Keep, permanently; it is the mechanism for the opposite-direction policy. |
 | Q5 | `:incremental` after `:positive` intended? | Yes, and the chain grammar stays open for more combinations. |
+| Q6 | Restrict the editor rank to scheduling/effort properties? | No. The rank includes **all** property ranks; each property's rank method must accommodate nil ctx and return an appropriate value. Membership follows from writing the method (§5.2). |
 
 Still open:
 
 1. Should a `level`/depth property be added to the nil-ctx rank to produce
    parents-first, or should the editor list stay rank-only and accept whatever
    order results?
-2. Should `key`/`status` participate in the editor list's rank, or should its
-   nil-ctx property set be restricted to scheduling/effort properties
-   (`timebeing`, `deadline`, `scheduled`)?
-3. When the editor list is entered because the user *quit* a non-empty clock-in
+2. When the editor list is entered because the user *quit* a non-empty clock-in
    list, should the quit reason change the editor's policy (e.g. keep the previous
    ctx)?
+3. What should `currfile`/`root`/`git-branch` return under nil ctx — `0`, or a
+   neutral non-zero baseline? `0` is the honest value for a pure comparison, but
+   it means those three properties contribute nothing to the editor ordering.
