@@ -46,8 +46,8 @@ Ordered by how much they block other work.
 | G13 | **Dead package sources.** `Cask` sources `marmalade` (defunct) and a machine-local path `~/.xemacs/elpa/upload`. | `Cask` |
 | G14 | **Spacemacs lock-in.** `occ-mode.el` cannot load in plain Emacs. | `occ-mode.el:41-42` |
 | G15 | ~~**A required vendored file is absent.**~~ **Resolved** in `8e6fb24`, which added `deps/org-capture+/org-capture+-lib.el` (1127 lines). The package now loads. | `deps/org-capture+/org-capture+-lib.el` |
-| G16 | **One dependency is unobtainable, one is vestigial.** `info+` is on neither archive but is required only for `outline-invisible-p`, builtin since Emacs 29 — a one-line shim suffices, and the `require` should be dropped. `org-onchange` is unused by any file on the load path. | `deps/lotus-utils/org-misc-utils-lotus.el:45`, `:42` |
-| G17 | **`Cask` does not describe the real dependency closure.** Beyond `list-utils` and `elscreen`, the load also needs `session`, `undo-tree` and `el-mock`; none are declared. It lists `org-onchange`, which nothing on the load path uses. | `Cask`, §4.2 |
+| G16 | **`info+` is obtainable but redundant; `org-onchange` is not needed at all.** `info+` lives on EmacsWiki (`info%2b.el`, Drew Adams), not in an ELPA archive; it loads fine in Emacs 30 but *unconditionally redefines* `outline-invisible-p` with an exact copy of what is now builtin. Its only use site is a single `when` at `deps/lotus-utils/org-misc-utils-lotus.el:1008`, so the `require` can go. `org-onchange` is required by **no file** — only comments and `lwarn` category symbols mention it. | `deps/lotus-utils/org-misc-utils-lotus.el:45`, `Cask:77` |
+| G17 | **`Cask` does not describe the real dependency closure.** Missing `list-utils`, `elscreen`, `session`, `undo-tree`, all of which the load requires; and it lists `org-onchange`, which nothing requires (G16). | `Cask`, §4.2 |
 | G18 | **Org version drift, and it bites.** `occ-pkg.el` declares org `9.6.9`; Emacs 30.1 ships `9.7.11`. The reflection test fails on this stack (G20). | `occ-pkg.el`, §4.5 |
 | G19 | **396 byte-compile warnings, 0 errors.** 230 unused lexical arguments, 59 "function not known to be defined", 26 free-variable references. The 59 are the triage target: each is either a missing `require` or a typo. | §4.4 |
 | G20 | **The reflection test fails for a knowable reason.** `ert-occ-test-match-prop-method-args` calls `occ-obj-cl-method-sigs-matched-arg` with an `occ-ctx`, but only the `(args cons)` method is active; the `(ctx occ-ctx)` variant it needs is commented out directly below it. | `occ-prop-base.el:122`, `occ-obj-common.el:344-350` |
@@ -179,9 +179,9 @@ The chain is `occ.el` → `occ-obj-ctor` → `occ-obj-common` → `occ-prop-intf
 | Feature | Required by | Source | Status |
 |---------|-------------|--------|--------|
 | `org-capture+-lib` | `occ-macros.el:42`, `deps/org-capture+/org-capture+.el:37`, `deps/org-clock-resolve-advanced/org-rl-clock.el:32` | vendored | **fixed** in `8e6fb24` (1127 lines) |
-| `info+` | `deps/lotus-utils/org-misc-utils-lotus.el:45` | — | **unavailable** on both archives; **shim** is safe because only `outline-invisible-p` is used, which is builtin |
-| `org-onchange` | `deps/lotus-utils/org-insert-utils.el` only | — | **unavailable**, but **not on the load path**; harmless |
-| `core-keybindings` | `occ-mode.el:42`, reached from `occ.el:51` | Spacemacs | **not a package**; **shim** works because batch never calls it |
+| `info+` | `deps/lotus-utils/org-misc-utils-lotus.el:45` | [EmacsWiki](https://www.emacswiki.org/emacs/download/info%2b.el), not an archive | **obtainable**, but redundant: it redefines `outline-invisible-p` with a copy of the builtin. Real file verified to load and produce identical results; the `require` should go |
+| `org-onchange` | **nothing** | — | **does not exist and is not needed.** Only comments and `lwarn` categories mention it; the `Cask` `depends-on` is stale |
+| `core-keybindings` | `occ-mode.el:42`, reached from `occ.el:51` | [Spacemacs core](https://github.com/syl20bnr/spacemacs/blob/develop/core/core-keybindings.el) | **not a package**; a stub is the only option. Real use is `spacemacs/set-leader-keys-for-minor-mode` (`occ-mode.el:123`), so a faithful stub no-ops that macro rather than being empty |
 | `list-utils` | `occ-obj-ctor.el:84` | MELPA | installed; **undeclared** in `Cask` |
 | `elscreen` | `deps/lotus-utils/{lotus-utils,lotus-misc-utils,org-misc-utils-lotus}.el` | MELPA | installed; **undeclared** |
 | `session` | `occ-debug-method.el` | MELPA | installed; **undeclared** |
@@ -282,8 +282,8 @@ targets. None of the three is evidence of a broken clock engine.
 | Risk | Mitigation |
 |------|------------|
 | The missing `org-capture+-lib.el` was unfixable from public sources. | Resolved upstream (`8e6fb24`); keep vendored deps complete so this cannot recur. |
-| `info+` stays required by `deps/lotus-utils` and unobtainable. | Drop the `require` (only `outline-invisible-p` is needed, now builtin) rather than shipping a shim forever. |
-| Hand-written shims silently diverge from Spacemacs behavior. | Check the shims into the repo and review them; keep them in one file. |
+| `info+` stays required by `deps/lotus-utils`. | It is not unobtainable (EmacsWiki), just redundant on Emacs 27+. Drop the `require` upstream in `lotus-utils`; per `AGENTS.md`, `deps/` is not ours to patch. |
+| A stub for `core-keybindings` diverges from Spacemacs behavior. | Stub `spacemacs/set-leader-keys-for-minor-mode` as a no-op in one reviewed file, and keep `occ-mode.el` the only consumer. |
 | Spacemacs-only symbols make batch loading impossible. | Stub the Spacemacs entry points in the test harness; keep `occ-mode.el` the only file that needs them. |
 | Reflection over `cl--struct-*` / cl-generic internals is version-sensitive. | Pin the Emacs version used for verification; add a reflection test (P2.4) that fails loudly on Emacs upgrades. |
 | Rank cache invalidation is easy to miss on new write paths. | Make "invalidate ranks" part of the `occ-do-operation` contract, and test it (P2.2). |

@@ -53,11 +53,15 @@ Each of these is recorded in `IMPLEMENTATION_PLAN.md` §2 with its evidence.
 
 - No regression gate: no CI, no Makefile, no recorded baseline. Load, compile and
   ert all run now (see above), but nothing pins the result.
-- `info+` is required by `deps/lotus-utils/org-misc-utils-lotus.el` but is on
-  neither GNU ELPA nor MELPA. Only `outline-invisible-p` is needed, and that is
-  builtin, so the `require` should simply go.
+- `info+` is required by `deps/lotus-utils/org-misc-utils-lotus.el:45`. It is
+  obtainable from EmacsWiki but is redundant on Emacs 27+: it redefines
+  `outline-invisible-p`, which is now builtin with the same implementation. The
+  single use site is one `when` at line 1008, so the `require` should go.
+- `org-onchange` is listed as a dependency but **no file requires it** — only
+  comments and `lwarn` log categories mention the name. The `Cask` entry is
+  stale and can be dropped.
 - `Cask` omits `list-utils`, `elscreen`, `session` and `undo-tree`, all required
-  to load, and lists `org-onchange`, which nothing on the load path uses.
+  to load.
 - Org version drift: declared `9.6.9` vs `9.7.11` shipped with Emacs 30.1. The
   one reflection test fails on that stack.
 - 396 byte-compile warnings, including 59 calls to functions "not known to be
