@@ -278,82 +278,198 @@ has no notion of tree level.
 
 ## 5. HELM-UNMATCHED-TSK-SELECTOR-priortization-work
 
-**Status: [GAP]** — and the reason it did not converge is now identifiable.
+Author's decision (settled, Q1–Q5): the editor list gets its own rank
+calculation — **not against the live context** — with the same filter engine as
+the clock-in list, and an **opposite `dir`**. No depth limiting; the count shown
+is governed by the same movable threshold.
 
-Goal (author): in the unmatched list, prefer **higher-level** tasks, so that a
-user edits a parent once and its children inherit the match.
+### 5.1 The two lists rank different things — by object type
 
-What the code gives:
+This is the part I got wrong on the first pass, and the code is explicit.
 
-1. The framework supports two directions and per-spec rank functions — so
-   "same code, opposite way" is structurally **already achieved**: the two spec
-   lists differ only by `t` vs `nil` plus which static filters are chained.
-2. But direction inverts the *rank comparison*, while the goal is about *tree
-   depth*. In the unmatched case every task has the same rank (nothing matches),
-   so every threshold setting is equivalent and the pivot cannot express
-   "parents first". **Turning `dir` cannot produce the desired result — not
-   because it is buggy, but because it is the wrong axis.**
-3. What the goal actually needs is a **level-aware rank function** for the
-   editor list: e.g. rank by shallowness (negated depth, or
-   `ancestor-rank`/`-with height`) passed as `rank-select-fn`/`rank-display-fn`,
-   or a depth-limiting static filter. The plumbing exists:
-   `occ-obj-build-dyn-filters-recursive` already accepts
-   `(list :positive #'some-rank-fn)` per spec (`occ-filter-config.el:147-148`
-   shows the shape, commented out with `occ-obj-member-tsk-rank`).
-4. There is also a live trap that makes "I changed it and nothing happened" the
-   expected observation: **`occ-list-filters` is defined three times**
-   (`occ-filter-config.el:114`, `:120`, `:125`). Only the last definition is
-   effective; edits to the first two are silently dead. The file's own
-   commentary admits this ("defined three times; the last definition wins").
-   The same is true of the `occ-obj-filter-*` direction helpers if edited
-   without re-checking which spec list consumes them.
+```elisp
+;; occ-obj.el:241-248
+(cl-defstruct (occ-ctsk (:include occ-obj-ctx-tsk))
+  ;; Reason to have one more occ-ctsk along with occ-ctxual-tsk to avoid calculating rank.
+  ctx tsk)
+(cl-defstruct (occ-ctxual-tsk (:include occ-ctsk))
+  "Ranked view of a task paired with a context.
+This is the form used by ranking and selection; plain occ-ctsk
+avoids computing ranks.")
+```
 
-Recommended decomposition of this work (no code yet, per current instruction):
+- **Clock-in list** builds `occ-ctxual-tsk` (`occ-clock.el:283`) and ranks with
+  the **live context**.
+- **Editor list** builds `occ-ctsk` (`occ-clock.el:326`,
+  `occ-obj-build-ctsk-with` at `occ-obj-ctor.el:551`) and `occ-obj-rank` on a
+  `ctsk` deliberately ranks with **nil context** (`occ-rank.el:594-600`):
 
-- **(a)** one definition per spec list; delete the dead twins;
-- **(b)** express the editor policy as its own named policy
-  (`level-policy` + `rank-display-fn` + `rank-select-fn`), not as "the other
-  direction";
-- **(c)** give the editor list a level-aware rank function;
-- **(d)** only then decide whether `dir` is still needed, and if not, drop it
-  from the spec grammar so the two policies cannot be confused again.
+```elisp
+(cl-defmethod occ-obj-rank ((obj occ-ctsk))
+  "Return the total rank of the task stored in OBJ with a null context"
+  (occ-obj-rank-with (occ-obj-tsk obj) nil))
+```
+
+So the author's A2 is correct and already implemented at the ranking layer: the
+editor list is **not** a list of all-zero ranks. A nil-context rank is a sum over
+the context-free properties, and those differ per task.
+
+### 5.2 Which properties rank without a context
+
+By reflection, `occ-obj-properties-to-calculate-rank` yields a different set per
+`(class, ctx-type)` pair, and `occ-normalize-ineqs.el:62-63` **unions the null and
+ctx sets** when building priorities — evidence that both modes are first-class:
+
+```elisp
+(delete-dups (append (occ-obj-properties-to-calculate-rank 'occ-obj-tsk 'null)
+                     (occ-obj-properties-to-calculate-rank 'occ-obj-tsk 'occ-obj-ctx)))
+```
+
+| Property | ctx rank | nil-ctx rank |
+|---|---|---|
+| `currfile`, `root`, `git-branch` | yes (`occ-property-methods.el:97,185,340`) | **no method** — must be excluded from the nil set |
+| `timebeing` | yes (`:470`) | yes (`:485`) — remaining budget vs clock sum, 0..100 |
+| `status`, `key`, `current-clock`, `deadline`, `scheduled` | ctx-free methods (`:617,641,664,723,748`) | same methods |
+
+So a nil-context rank is a real, varying number driven by `key`, `status`,
+`current-clock`, `timebeing`, `deadline`, `scheduled`. **[WORKS]**
+
+### 5.3 Why the result still was not what the author wanted
+
+Two concrete defects, both in the display half of the filter.
+
+**(a) Display rank uses the *live* context, select rank uses nil.**
+`rank-display-fn` defaults to `occ-obj-rank-max-decendent`
+(`occ-filter-base.el:267-270`). On a `ctsk` that resolves to the
+`(obj occ-obj-tsk)` method, which passes **the stored ctx** — the live context,
+not nil (`occ-rank.el:570-575`):
+
+```elisp
+(cl-defmethod occ-obj-rank-max-decendent ((obj occ-obj-tsk))
+  (occ-obj-rank-max-decendent-with (occ-obj-tsk obj)
+                                   (occ-obj-ctx obj)))   ; live ctx, not nil
+```
+
+For unmatched tasks the contextual subtree max is 0. With `dir = nil` the
+display test is `pivot >= display-rank`, i.e. `pivot >= 0` — **always true**, so
+every task is displayed and nothing is pruned. Meanwhile the selectable set is
+the bottom slice of the nil-ctx distribution. The user sees the whole tree with a
+seemingly arbitrary subset selectable. That is the observed "did not get desired
+result", and it is not a tuning problem.
+
+**(b) There is no nil-context method for the subtree maximum.**
+`occ-obj-rank-max-decendent-with` is specialised only on `(ctx occ-obj-ctx)`
+(`occ-rank.el:393`). Needed for a nil-ctx display rank, and needed if `rank-display`
+and `rank-select` are to agree about which context they are ranking against.
+
+### 5.4 What `dir` does, and does not do
+
+```elisp
+;; occ-filter-base.el:216-228
+(if dir (compare-fn rank pivot)
+      (compare-fn pivot rank))
+```
+
+With `compare-fn = >=`: `dir = t` keeps `rank >= pivot` (top of the
+distribution), `dir = nil` keeps `rank <= pivot` (bottom). Both directions are
+useful and both are supported per spec list via the leading `t` / `nil`
+(`occ-filter-base.el:369-376`). **`dir` stays** (author's Q4). It chooses *which
+end of the rank distribution* is kept; it does not itself encode tree level. Level
+preference must therefore come from the nil-ctx **rank function**, which is the
+right place for it under N2 (no magic numbers).
+
+### 5.5 The spec list also needs `:positive`
+
+Author's A2: "find all greater than 0 rank tasks, then threshold over those". That
+is `:positive` followed by `:incremental` — the order `occ-match-filters` already
+uses (`occ-filter-config.el:144-150`). The current editor spec has no `:positive`:
+
+```elisp
+;; occ-filter-config.el:125 — current
+(list nil :incremental :identity)
+```
+
+Also note the dead twins: `occ-list-filters` is defined three times
+(`occ-filter-config.el:114`, `:120`, `:125`); only the last is effective, so edits
+to the first two are silently discarded.
+
+### 5.6 Empty system (A2, last paragraph)
+
+`filtered-count = 0` yields `occ-build-hsrc-null` (`occ-helm-method.el:459-462`), so
+the helm session opens with no candidates and the timed loop resolves to no
+selection, whereupon `occ-do-clock-in` falls through to the editor path and
+`occ-do-maybe-create-clockedin-unnamed-ctxual-tsk` (`occ-obj-clock-method.el:251`)
+may create an unnamed task. So "no tasks in the system" is already handled by
+degrading to the unnamed-task handler. **[WORKS]**
+
+### 5.7 Implementation plan for this feature
+
+1. One definition of `occ-list-filters`; delete the dead twins (`:114`, `:120`).
+2. Give the editor spec the same shape as the clock-in spec but inverted:
+   `(nil :positive :incremental :identity)` — i.e. keep rank > 0, then pivot from
+   the bottom.
+3. Add `(ctx null)` methods for `occ-obj-rank-max-decendent-with` (subtree maximum
+   over the nil-ctx rank) so the display half prunes by the same numbers the
+   select half uses.
+4. Make level preference part of the nil-ctx rank itself — the clean way inside
+   this architecture is a `level`/depth property with `cl-defmethod`s
+   (`occ-property-methods.el` + `occ-obj-impl-rank`), ranked through the existing
+   inequality machinery (`occ-do-add-ineq`), marked inheritable so a parent's
+   level term is visible to its children. No new engine code.
+5. Keep `dir`; document it as "which end of the rank distribution is kept".
 
 ---
 
 ## 6. Proposed / expected working
 
-Target model, stated so it can be checked against the code later:
+Settled target model (author, Q1–Q5):
 
-1. **Two named policies**, not two selectors: `match-policy` (clock-in) and
-   `edit-policy` (property editor). Each is `(chain, direction, rank-select,
-   rank-display, level-policy)`. Both run through the one existing pipeline.
-2. **Hierarchy is a display property, never a selection property.** Ancestors
-   are always visible via `max-decendent` display rank and never selectable
-   unless their own rank passes. This is already true (§4.2); keep it.
-3. **The editor list is prioritised by level**, so the first screen shows roots.
-   Depth-limiting and level-ranking are interchangeable knobs; prefer ranking so
-   the tree stays intact.
-4. **Single match clocks in**, with confirmation when something else is already
-   clocked (`auto-select-if-only` on by default; the `'confirm` mode noted in the
-   TODO at `occ-obj-clock-method.el:227`).
-5. **Every outcome is explainable**: why this context did/did not trigger, why
-   these candidates passed the threshold, why a row is read-only. Today only the
-   trigger gate explains itself (`occ-do-describe-try-to-clock-in`).
-6. **Threshold is documented as a pivot, not a score.** If a true cut is wanted,
-   the sequence must be rank-sorted, which conflicts with tree display — decide
-   explicitly.
+1. **One engine, two policies.** `match-policy` (clock-in, `occ-ctxual-tsk`, live
+   ctx, `dir = t`) and `edit-policy` (editor, `occ-ctsk`, nil ctx, `dir = nil`).
+   Both are spec lists consumed by `occ-obj-select`; no second selector exists.
+2. **Hierarchy is a display property, never a selection property.** Ancestors are
+   visible via subtree-maximum display rank and are never selectable unless their
+   own rank passes (§4.2). This already works for the clock-in list and must hold
+   for the editor list once defect 5.3(b) is fixed.
+3. **`dir` is permanent.** It is how the same code expresses "same behaviour,
+   opposite direction", and it distinguishes the two policies.
+4. **Count shown is threshold-governed, never depth-limited.** The user moves the
+   pivot (`M-<up>`/`M-<down>`), switches filter stage (`s-<up>`/`s-<down>`).
+5. **Spec chains are extensible.** `:positive`-before-`:incremental` is one
+   combination; `:negative`, `:mutual-deviation`, custom rank functions are
+   expected future members.
+6. **Matched tasks get no special treatment in the editor list** (A3): if a task
+   matches elsewhere it may still be offered for editing.
+7. **Empty system degrades**, it does not error: no candidates → unnamed-task
+   handler.
+8. **Single match clocks in** once `occ-clock-in-ctx-auto-select-if-only` is
+   enabled; today it defaults to `nil`.
+9. **Every outcome is explainable** — trigger refusal already is
+   (`occ-do-describe-try-to-clock-in`); threshold and read-only refusals should be
+   too.
 
 ---
 
-## 7. Open questions for the author
+## 7. Decisions and remaining questions
 
-1. In the editor list, should the first screen show **roots only**, or roots plus
-   one level?
-2. If every task is unmatched, is a rank threshold meaningful at all, or should
-   the editor list be governed purely by depth?
-3. Should the editor list exclude tasks already fully matched elsewhere?
-4. Is `dir` still wanted once level-based ranking exists, or should the spec
-   grammar carry only rank functions and a level policy?
-5. `occ-match-filters` chains `:incremental` **after** `:positive`, so the pivot
-   operates on the already-positive set. Is that intended, or should the pivot
-   range over all ranks?
+Settled (author):
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Roots only, or roots + one level? | Neither. Same as the clock-in list: a threshold over the ranks; no depth limit. |
+| Q2 | Is a threshold meaningful when nothing matches? | Yes — the editor list ranks with **nil** context, so ranks vary; keep rank > 0, pivot over that set. Empty system → unnamed handler. |
+| Q3 | Hide tasks matched elsewhere? | No. |
+| Q4 | Keep `dir`? | Keep, permanently; it is the mechanism for the opposite-direction policy. |
+| Q5 | `:incremental` after `:positive` intended? | Yes, and the chain grammar stays open for more combinations. |
+
+Still open:
+
+1. Should a `level`/depth property be added to the nil-ctx rank to produce
+   parents-first, or should the editor list stay rank-only and accept whatever
+   order results?
+2. Should `key`/`status` participate in the editor list's rank, or should its
+   nil-ctx property set be restricted to scheduling/effort properties
+   (`timebeing`, `deadline`, `scheduled`)?
+3. When the editor list is entered because the user *quit* a non-empty clock-in
+   list, should the quit reason change the editor's policy (e.g. keep the previous
+   ctx)?
