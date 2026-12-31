@@ -1,6 +1,6 @@
 # IMPLEMENTATION PLAN — OCC
 
-Survey snapshot: 2026-12-31. 63 root `*.el` files, ~20.7k lines; 11 vendored
+Survey snapshot: 2026-12-31. 63 root `*.el` files, ~20.7k lines; 12 vendored
 packages in `deps/`; 12 MELPA recipes. Single grafted commit in this clone, so
 no usable history — the state below was read from the source.
 
@@ -19,11 +19,10 @@ no usable history — the state below was read from the source.
 | Support | `occ-cl-utils.el`, `occ-macros.el`, `occ-assert.el`, `occ-predicate.el`, `occ-print.el`, `occ-debug-method.el` | Reflection, macros, predicates, printing. Working. |
 | Resolve-clock | `occ-resolve-clock.el` | Registration only; all backend functions are placeholders. |
 
-**Verified by execution, with two shims.** As of `8e6fb24` (which added the
-missing `deps/org-capture+/org-capture+-lib.el`) the package loads and
-byte-compiles under Emacs 30.1 / org 9.7.11 using MELPA deps plus shims for
-`info+` and `core-keybindings` — see §4 for exactly what was needed and what the
-result does and does not prove.
+**Verified by execution, with one shim.** As of `2fea9c0` the package loads and
+byte-compiles under Emacs 30.1 / org 9.7.11 using MELPA deps plus a single shim
+for Spacemacs' `core-keybindings` — see §4 for exactly what was needed and what
+the result does and does not prove.
 
 ## 2. Known gaps and defects
 
@@ -46,10 +45,10 @@ Ordered by how much they block other work.
 | G13 | **Dead package sources.** `Cask` sources `marmalade` (defunct) and a machine-local path `~/.xemacs/elpa/upload`. | `Cask` |
 | G14 | **Spacemacs lock-in.** `occ-mode.el` cannot load in plain Emacs. | `occ-mode.el:41-42` |
 | G15 | ~~**A required vendored file is absent.**~~ **Resolved** in `8e6fb24`, which added `deps/org-capture+/org-capture+-lib.el` (1127 lines). The package now loads. | `deps/org-capture+/org-capture+-lib.el` |
-| G16 | **`info+` is obtainable but redundant; `org-onchange` is required by nothing.** `info+` lives on EmacsWiki (`info%2b.el`, Drew Adams), not in an ELPA archive; it loads fine in Emacs 30 but *unconditionally redefines* `outline-invisible-p` with an exact copy of what is now builtin. Its only use site is a single `when` at `deps/lotus-utils/org-misc-utils-lotus.el:1008`, so the `require` can go. `org-onchange` is required by **no file** — only comments and `lwarn` categories mention it. The author keeps a copy at `deps/activity/archive/org-onchange.el`, which is **not committed** (absent from all five branches and from public code search); even if added, `archive/` is not on `load-path`. | `deps/lotus-utils/org-misc-utils-lotus.el:45`, `Cask:77` |
+| G16 | **`info+` is vendored; `org-onchange` is vendored but unreferenced.** `deps/info+/info+.el` (391 KB, Drew Adams) now satisfies the require at `deps/lotus-utils/org-misc-utils-lotus.el:45` and is loaded from the tree. It still shadows the builtin `outline-invisible-p` with an identical implementation, so dropping the `require` upstream in `lotus-utils` remains the cleaner fix. `deps/activity/archive/{org-onchange,org-mail-misc,org-note-mail}.el` all load, but **no file requires any of them**, and `deps/activity/archive/` is not on `load-path`. | `deps/info+/`, `deps/activity/archive/`, `Cask:77` |
 | G17 | **`Cask` does not describe the real dependency closure.** Missing `list-utils`, `elscreen`, `session`, `undo-tree`, all of which the load requires; and it lists `org-onchange`, which nothing requires (G16). | `Cask`, §4.2 |
 | G18 | **Org version drift, and it bites.** `occ-pkg.el` declares org `9.6.9`; Emacs 30.1 ships `9.7.11`. The reflection test fails on this stack (G20). | `occ-pkg.el`, §4.5 |
-| G19 | **396 byte-compile warnings, 0 errors.** 230 unused lexical arguments, 59 "function not known to be defined", 26 free-variable references. The 59 are the triage target: each is either a missing `require` or a typo. | §4.4 |
+| G19 | **356 byte-compile warnings, 0 errors.** 276 are unused-argument/variable noise; the rest include two hard arity errors (`occ-util-plist-mapcar`, `org-entry-delete`), four duplicate function definitions, and 39 unknown-function / free-variable references. | §4.4 |
 | G20 | **The reflection test fails for a knowable reason.** `ert-occ-test-match-prop-method-args` calls `occ-obj-cl-method-sigs-matched-arg` with an `occ-ctx`, but only the `(args cons)` method is active; the `(ctx occ-ctx)` variant it needs is commented out directly below it. | `occ-prop-base.el:122`, `occ-obj-common.el:344-350` |
 
 ## 3. Plan
@@ -62,10 +61,10 @@ compile succeed (§4.1). What remains is making that result reproducible and
 trustworthy.
 
 1. ~~Supply `org-capture+-lib.el`~~ — done upstream in `8e6fb24` (G15).
-2. **Check in the two shims** (`info+`, `core-keybindings`) in one place, and
-   preferably drop the `info+` require outright since `outline-invisible-p` is
-   builtin (G16). A green load that depends on untracked `/tmp` files proves
-   nothing to the next person.
+2. **Commit the last shim** — `core-keybindings`, now the only one — in a single
+   reviewed file that stubs `spacemacs/set-leader-keys-for-minor-mode`. A green
+   load that depends on an untracked `/tmp` file proves nothing to the next
+   person. `info+` no longer needs one: it is vendored at `deps/info+/`.
 3. **Declare the real dependency set** in `Cask`/`occ-pkg.el`: add `list-utils`,
    `elscreen`, `session`, `undo-tree`, `el-mock`; drop `org-onchange` (G17).
 4. **Pin Emacs and org** in a CI image and record the current load/compile as the
@@ -157,18 +156,18 @@ ELPA + MELPA reachable.
 
 - **Load**: `emacs --batch -L . -L deps/* -l occ.el` succeeds.
   `(featurep 'occ)` → `t`, and 1285 `occ-*` functions are defined.
-- **Compile**: `batch-byte-compile *.el` exits 0 with **0 errors, 396 warnings**
+- **Compile**: `batch-byte-compile occ*.el` exits 0 with **0 errors, 356 warnings**
   (§4.4).
 - **Test**: `ert-run-tests-batch-and-exit` runs 4 tests — 1 passes, 3 unexpected
   (§4.5).
-- What that cost: 7 MELPA installs (`dash`, `s`, `switch-buffer-functions`,
+- What that cost: 10 MELPA installs (`dash`, `s`, `switch-buffer-functions`,
   `helm`, `magit`, `list-utils`, `elscreen`, `session`, `undo-tree`, `el-mock`)
-  and 2 hand-written shims.
+  and 1 hand-written shim (`core-keybindings`).
 
 Caveat that must travel with any "it works" claim: this is **one** Emacs/org
-pair, on a stack years newer than the code, with two shims standing in for
-packages that are not obtainable. It shows the code is not fundamentally broken;
-it does not show it behaves correctly.
+pair, on a stack years newer than the code, with one shim standing in for a
+Spacemacs core file that is not a package at all. It shows the code is not
+fundamentally broken; it does not show it behaves correctly.
 
 ### 4.2 The dependency closure, as it actually loads
 
@@ -179,8 +178,8 @@ The chain is `occ.el` → `occ-obj-ctor` → `occ-obj-common` → `occ-prop-intf
 | Feature | Required by | Source | Status |
 |---------|-------------|--------|--------|
 | `org-capture+-lib` | `occ-macros.el:42`, `deps/org-capture+/org-capture+.el:37`, `deps/org-clock-resolve-advanced/org-rl-clock.el:32` | vendored | **fixed** in `8e6fb24` (1127 lines) |
-| `info+` | `deps/lotus-utils/org-misc-utils-lotus.el:45` | [EmacsWiki](https://www.emacswiki.org/emacs/download/info%2b.el), not an archive | **obtainable**, but redundant: it redefines `outline-invisible-p` with a copy of the builtin. Real file verified to load and produce identical results; the `require` should go |
-| `org-onchange` | **nothing** | author's local `deps/activity/archive/` — **not committed** | required by no file; uncommitted, and `archive/` is not on `load-path`, so adding it would not make the `Cask` entry resolvable |
+| `info+` | `deps/lotus-utils/org-misc-utils-lotus.el:45` | vendored at `deps/info+/` | **resolved**; verified loading from the tree. Still shadows the builtin `outline-invisible-p` with an identical implementation — dropping the `require` upstream is cleaner |
+| `org-onchange` | **nothing** | vendored at `deps/activity/archive/` | **loadable but unreferenced.** Verified `(require 'org-onchange)` succeeds once `-L deps/activity/archive` is added, together with `org-mail-misc` and `org-note-mail`. Nothing requires any of the three, so `Cask:77` remains unsatisfiable from a clean checkout |
 | `core-keybindings` | `occ-mode.el:42`, reached from `occ.el:51` | [Spacemacs core](https://github.com/syl20bnr/spacemacs/blob/develop/core/core-keybindings.el) | **not a package**; a stub is the only option. Real use is `spacemacs/set-leader-keys-for-minor-mode` (`occ-mode.el:123`), so a faithful stub no-ops that macro rather than being empty |
 | `list-utils` | `occ-obj-ctor.el:84` | MELPA | installed; **undeclared** in `Cask` |
 | `elscreen` | `deps/lotus-utils/{lotus-utils,lotus-misc-utils,org-misc-utils-lotus}.el` | MELPA | installed; **undeclared** |
@@ -189,10 +188,10 @@ The chain is `occ.el` → `occ-obj-ctor` → `occ-obj-common` → `occ-prop-intf
 | `el-mock` | `occ-test.el`, `occ-prop-base.el` (dev dep, loaded at runtime) | MELPA | installed; declared as development only |
 | `helm`, `magit`, `dash`, `s`, `switch-buffer-functions` | various | MELPA | installed, declared |
 
-Consequence: two shims are still required, and both are defensible rather than
-hacky — one stands in for a package whose only needed function is now builtin,
-the other for a Spacemacs package that batch mode never exercises. But an
-untracked shim in `/tmp` is not verification; P0 item 2 is to put them in-tree.
+Consequence: one shim remains, and it is unavoidable — Spacemacs core is a config
+distribution file, not something `package-install` can fetch. The vendored
+`deps/info+/` removed the other. An untracked shim in `/tmp` still is not
+verification; P0 item 2 is to put it in-tree.
 
 ### 4.3 What stays out of reach even with a perfect environment
 
@@ -218,22 +217,42 @@ untracked shim in `/tmp` is not verification; P0 item 2 is to put them in-tree.
 
 ### 4.4 Byte-compile result (G19)
 
-`batch-byte-compile *.el` over all 63 root files: **exit 0, 0 errors, 396
-warnings**, of which 3 come from `deps/`. By kind:
+`batch-byte-compile occ*.el` over all 63 root files, after loading `occ.el` with
+`deps/` on `load-path` **and** `.elc` output redirected to a temp dir (otherwise
+the compile picks up its own stale output and the counts shift): **exit 0, 0
+errors, 356 warnings.** 62 `.elc` are produced; `occ-version.el` opts out with
+`no-byte-compile: t`. One warning comes from `deps/`. By kind:
 
 | Count | Warning |
 |-------|---------|
 | 230 | Unused lexical argument |
-| 59 | Function not known to be defined |
 | 46 | Unused lexical variable |
-| 26 | Reference to free variable |
+| 23 | Function not known to be defined |
+| 16 | Reference to free variable |
 | 8 | Docstring wider than 80 characters |
-| 2 | Non-symbol arguments to `cl-defgeneric` (`occ-predicate.el`) |
+| 6 | Value from call unused |
+| 4 | Function defined multiple times in this file |
+| 3 | Obsolete function |
+| 2 | Obsolete macro |
+| 2 | Called with 3 arguments, but accepts only 2 |
+| 2 | Deprecated positional args to `define-minor-mode` |
+| 2 | Non-symbol arguments to `cl-defgeneric` |
 
-The first, third and fifth are noise. The **59 unknown functions** and the
-**26 free variables** are the ones worth triaging: each is either a missing
-`require` (a real latent `void-function`) or a typo, and both classes are exactly
-what a stale rename leaves behind.
+The unused-argument, unused-variable and docstring rows are noise. The rest are
+named defects, and four are worth acting on without further thought:
+
+| Finding | Where |
+|---|---|
+| `occ-util-plist-mapcar` called with 3 arguments, accepts 2 | `occ-obj-ctor.el:155` |
+| `org-entry-delete` called with 3 arguments, accepts 2 | `occ-prop-org.el:107` |
+| `occ-cl-method-param-signs`, `occ-cl-method-param-case` each defined twice | `occ-cl-utils.el:341,350` |
+| `occ-list-filters` defined twice | `occ-filter-config.el:120,125` |
+
+The first two are hard arity errors: `wrong-number-of-arguments` the moment the
+path runs. The last two mean the earlier definition is dead — a copy-paste edit
+that changed one and not the other. Add the obsolete-`helm` call (`helm-mark-
+current-line` → `helm-select-current-line`, `occ-helm-method.el:98`) and the 39
+unknown-function / free-variable references, and that is the triage list.
 
 ### 4.5 Test result (G2, G20)
 
@@ -254,7 +273,7 @@ targets. None of the three is evidence of a broken clock engine.
 
 - P0 items 2–5: check the shims in, declare the real deps, pin Emacs/org, record
   the baseline. That converts this one-off run into a gate.
-- **Triage the 59 unknown-function warnings** (§4.4). Cheap, mechanical, and the
+- **Triage the 39 unknown-function / free-variable warnings** (§4.4). Cheap, mechanical, and the
   likeliest source of real latent breakage.
 - **A batch harness with injected fakes.** The clock engine's gates are pure
   predicates — `occ-obj-try-to-clock-in-p`, `occ-obj-consider-for-clockin-in-p`,

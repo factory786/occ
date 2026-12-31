@@ -14,6 +14,11 @@ entries diff against.
 
 ### Changed
 
+- `deps/info+/info+.el` and `deps/activity/archive/{org-onchange,org-mail-misc,org-note-mail}.el`
+  added. `info+` resolves the require in `deps/lotus-utils/org-misc-utils-lotus.el`
+  and is loaded from the tree, so only one shim remains (`core-keybindings`).
+  The three archive files all load, but no file requires them, and
+  `deps/activity/archive/` is not on `load-path`.
 - `deps/org-capture+/org-capture+-lib.el` added (upstream `8e6fb24`, 1127
   lines). Three files required this feature and the file was absent, so the
   package could not load at all. It now loads: `(featurep 'occ)` is `t` and
@@ -26,9 +31,13 @@ entries diff against.
 First successful execution of the package in this environment, recorded in
 `IMPLEMENTATION_PLAN.md` §4:
 
-- Load succeeds with MELPA deps plus two shims (`info+`, `core-keybindings`).
-- `batch-byte-compile *.el`: 0 errors, 396 warnings — 230 unused lexical
-  arguments (noise), 59 unknown functions and 26 free variables (worth triage).
+- Load succeeds with MELPA deps plus one shim (`core-keybindings`).
+- `batch-byte-compile occ*.el`: 0 errors, 356 warnings, 62 of 63 files compiled
+  (`occ-version.el` sets `no-byte-compile: t`). 276 are unused-argument or
+  unused-variable noise. The rest include two hard arity errors
+  (`occ-util-plist-mapcar` at `occ-obj-ctor.el:155`, `org-entry-delete` at
+  `occ-prop-org.el:107`), four duplicate function definitions, and 39
+  unknown-function or free-variable references.
 - `ert`: 4 tests, 1 as expected. `occ-test-stats-mode` passes; `ert-occ-test`
   passes unexpectedly (mislabelled self-test); `ert-occ-test-match-prop-method-args`
   fails on a commented-out method variant; `ert-occ-test-occ-insinuated` fails
@@ -53,15 +62,16 @@ Each of these is recorded in `IMPLEMENTATION_PLAN.md` §2 with its evidence.
 
 - No regression gate: no CI, no Makefile, no recorded baseline. Load, compile and
   ert all run now (see above), but nothing pins the result.
-- `info+` is required by `deps/lotus-utils/org-misc-utils-lotus.el:45`. It is
-  obtainable from EmacsWiki but is redundant on Emacs 27+: it redefines
-  `outline-invisible-p`, which is now builtin with the same implementation. The
-  single use site is one `when` at line 1008, so the `require` should go.
-- `org-onchange` is listed as a dependency but **no file requires it** — only
-  comments and `lwarn` log categories mention the name. A copy exists in the
-  author's local tree at `deps/activity/archive/org-onchange.el` but is not
-  committed anywhere, and `archive/` is not on `load-path`, so the entry cannot
-  resolve from a clean checkout.
+- `info+` is vendored at `deps/info+/` and loads from the tree, but is
+  redundant on Emacs 27+: it redefines `outline-invisible-p`, which is now
+  builtin with the same implementation. Its single use site is one `when` at
+  `org-misc-utils-lotus.el:1008`, so the `require` should go upstream.
+- `org-onchange` is declared in `Cask` and vendored at
+  `deps/activity/archive/`, but **no file requires it** — only comments and
+  `lwarn` log categories mention the name. The same goes for its neighbours
+  `org-mail-misc` and `org-note-mail`. All three load if
+  `-L deps/activity/archive` is added, but that directory is not on the default
+  `load-path`, so the `Cask` entry cannot resolve from a clean checkout.
 - `Cask` omits `list-utils`, `elscreen`, `session` and `undo-tree`, all required
   to load.
 - Org version drift: declared `9.6.9` vs `9.7.11` shipped with Emacs 30.1. The
