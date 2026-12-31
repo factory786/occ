@@ -239,7 +239,7 @@
       (let ((keyword (nth 0 callable))
             (name    (nth 1 callable))
             (fun     (nth 2 callable)))
-           (occ-obj-make-callable-normal keyword name fun))
+        (occ-obj-make-callable-normal keyword name fun))
     (occ-error "callable [%s] is not list of 3 elements" callable)))
 
 (cl-defmethod occ-obj-callable-build ((callable list)
@@ -763,8 +763,8 @@ pointing to it."
 ;;       occ-return getting passed
 
 (defun occ-util-read-sexp-from-minibuffer (prompt)
- "Prompt with PROMPT, read an sexp and return its first form."
- (cl-first (read-from-string (read-from-minibuffer prompt))))
+  "Prompt with PROMPT, read an sexp and return its first form."
+  (cl-first (read-from-string (read-from-minibuffer prompt))))
 
 (cl-defmethod occ-do-call-with-obj ((obj occ-obj-tsk))
   "Prompt for an expression and call it with the task OBJ bound as obj."
@@ -826,24 +826,24 @@ non-nil, in which case a fresh task is built from the clock marker."
              (occ-obj-marker= ctxual-tsk
                               org-clock))
         (occ-obj-tsk ctxual-tsk)
-        (when org-clock
-          (let ((msg (cond
-                      ((and ctxual-tsk
-                            org-clock)
-                       (format "occ-current-ctxual-tsk: %s %d from head of *occ-clocked-ctxual-tsk-ctx-history* is not equal to current clocking clock %s %d"
-                        (occ-obj-Format ctxual-tsk nil t nil)
-                        (marker-position (occ-obj-marker ctxual-tsk))
-                        (occ-obj-Format org-clock nil t nil)
-                        (marker-position org-clock)))
-                      ((and (null ctxual-tsk)
-                            org-clock)
-                       (format "occ-current-ctxual-tsk: %s is outside of occ"
-                               (occ-obj-Format org-clock nil t nil)))
-                      (t (format "Unknown error")))))
-            (if (not other-allowed)
-                (occ-error msg)
-              (occ-debug :warning msg)
-              (occ-obj-make-tsk org-clock)))))))
+      (when org-clock
+        (let ((msg (cond
+                    ((and ctxual-tsk
+                          org-clock)
+                     (format "occ-current-ctxual-tsk: %s %d from head of *occ-clocked-ctxual-tsk-ctx-history* is not equal to current clocking clock %s %d"
+                             (occ-obj-Format ctxual-tsk nil t nil)
+                             (marker-position (occ-obj-marker ctxual-tsk))
+                             (occ-obj-Format org-clock nil t nil)
+                             (marker-position org-clock)))
+                    ((and (null ctxual-tsk)
+                          org-clock)
+                     (format "occ-current-ctxual-tsk: %s is outside of occ"
+                             (occ-obj-Format org-clock nil t nil)))
+                    (t (format "Unknown error")))))
+          (if (not other-allowed)
+              (occ-error msg)
+            (occ-debug :warning msg)
+            (occ-obj-make-tsk org-clock)))))))
 
 (cl-defun occ-current-ctxual-tsk (&key other-allowed)
   "Return the current ctxual-tsk pairing the clocked task with the context at point."
@@ -988,7 +988,7 @@ Rebuilds when the cache is empty or FORCE is non-nil."
                                                      nil))
                              tsks)
                        files)))
-       (setf (occ-tree-collection-files collection) (remove nil (delete-dups occ-files)))))
+      (setf (occ-tree-collection-files collection) (remove nil (delete-dups occ-files)))))
   (occ-tree-collection-files collection))
 
 (cl-defmethod occ-obj-collect-files ((collection occ-list-collection)
@@ -1088,9 +1088,9 @@ Rebuilds when the cache is empty or FORCE is non-nil."
       (unless (eq t ctsks)
         ;; BUG: TODO: convey it tpo occ-select occ-do-clock-in
         (occ-debug "Busy user input `%s'"
-                     (if (numberp last-input-event)
-                         (single-key-description last-input-event)
-                       last-input-event))
+                   (if (numberp last-input-event)
+                       (single-key-description last-input-event)
+                     last-input-event))
         ctsks))))
 
 ;; BUG: For now, facing some STRUCK issue with occ-run-unobtrusively
@@ -1110,9 +1110,9 @@ Rebuilds when the cache is empty or FORCE is non-nil."
       (unless (eq t ctsks)
         ;; BUG: TODO: convey it top occ-select occ-do-clock-in
         (occ-debug "Busy user input `%s'"
-                     (if (numberp last-input-event)
-                         (single-key-description last-input-event)
-                       last-input-event))
+                   (if (numberp last-input-event)
+                       (single-key-description last-input-event)
+                     last-input-event))
         ctsks))))
 
 (cl-defmethod occ-obj-list-with ((obj null)
@@ -1165,7 +1165,7 @@ Rebuilds when the cache is empty or FORCE is non-nil."
   (ignore source)
   nil)
 
-(cl-defmethod occ-ob-select-obj ((source occ-hsrc))
+(cl-defmethod occ-obj-select-obj ((source occ-hsrc))
   "Return the object held by the helm source SOURCE."
   (occ-hsrc-obj source))
 
@@ -1179,7 +1179,7 @@ Rebuilds when the cache is empty or FORCE is non-nil."
   (ignore obj)
   nil)
 
-(cl-defmethod occ-ob-rank ((obj occ-obj-collection))
+(cl-defmethod occ-obj-rank ((obj occ-obj-collection))
   "Return the rank of the collection OBJ."
   (occ-obj-collection-rank obj))
 
@@ -1193,7 +1193,7 @@ Rebuilds when the cache is empty or FORCE is non-nil."
   (ignore obj)
   nil)
 
-(cl-defmethod occ-ob-rank ((obj occ-obj-collection))
+(cl-defmethod occ-obj-rank ((obj occ-obj-collection))
   "Return the level of the collection OBJ."
   (occ-obj-collection-level obj))
 
