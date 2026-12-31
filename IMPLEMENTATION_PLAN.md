@@ -54,7 +54,7 @@ Ordered by how much they block other work.
 | G18 | **Org version drift, and it bites.** `occ-pkg.el` declares org `9.6.9`; Emacs 30.1 ships `9.7.11`. The reflection test fails on this stack (G20). | `occ-pkg.el`, §4.5 |
 | G19 | **356 byte-compile warnings, 0 errors.** 276 are unused-argument/variable noise; the rest include two hard arity errors (`occ-util-plist-mapcar`, `org-entry-delete`), four duplicate function definitions, and 39 unknown-function / free-variable references. | §4.4 |
 | G20 | **The reflection test fails for a knowable reason.** `ert-occ-test-match-prop-method-args` calls `occ-obj-cl-method-sigs-matched-arg` with an `occ-ctx`, but only the `(args cons)` method is active; the `(ctx occ-ctx)` variant it needs is commented out directly below it. | `occ-prop-base.el:122`, `occ-obj-common.el:344-350` |
-| G21 | **Editor-list prioritisation is half-wired.** Core defects: (a) `rank-display-fn` defaults to `occ-obj-rank-max-decendent`, which on a `ctsk` uses the **stored live ctx** (`occ-rank.el:570-575`), giving 0 for unmatched tasks — so with `dir = nil` the display test `pivot >= 0` always passes and nothing is pruned; (b) no `(ctx null)` method for `occ-obj-rank-max-decendent-with` (`occ-rank.el:393`); (c) the editor spec is `(nil :incremental :identity)` with no `:positive` (`occ-filter-config.el:125`), unlike `occ-match-filters`; (d) `occ-list-filters` is defined three times, only the last effective. The nil-ctx *ranking* itself works: the list builds `occ-ctsk` and `occ-obj-rank` on a `ctsk` ranks with nil (`occ-rank.el:594-600`). Fix list: `PROJECT_UNDERSTANDING.md` §5.7. | `occ-filter-config.el`, `occ-rank.el`, `occ-filter-base.el` |
+| G21 | **Editor-list prioritisation is half-wired.** Core defects: (a) `rank-display-fn` defaults to `occ-obj-rank-max-decendent`, which on a `ctsk` uses the **stored live ctx** (`occ-rank.el:570-575`), giving 0 for unmatched tasks — so with `dir = nil` the display test `pivot >= 0` always passes and nothing is pruned; (b) no `(ctx null)` method for `occ-obj-rank-max-decendent-with` (`occ-rank.el:393`); (c) the editor spec is `(nil :incremental :identity)` with no `:positive` (`occ-filter-config.el:125`), unlike `occ-match-filters`; (d) `occ-list-filters` is defined three times, only the last effective. The nil-ctx *ranking* itself works: the list builds `occ-ctsk` and `occ-obj-rank` on a `ctsk` ranks with nil (`occ-rank.el:594-600`). Fix list: `PROJECT_UNDERSTANDING.md` §5.7 and `UNMATCHED_SELECTOR.md` §4 (work items U-1…U-6). | `occ-filter-config.el`, `occ-rank.el`, `occ-filter-base.el` |
 | G22 | **The user-file contract is undocumented, and the example under-demonstrates it.** `occ-property-methods.el` is the end user's implementation file — an initial example of the property protocol, meant to be replaced or extended — but neither its Commentary nor `doc/occ-property-methods.org` says so; both read as core. Decided (Q11): both must state it. Only 6 of 9 rank-capable properties demonstrate the `(ctx null)` rank case, and no property demonstrates a *level*-style rank policy, so the two patterns a user must copy are incompletely shown; a `level` property may be added as a worked example in **both** the shipped file and `occ-skeleton.txt` (Q10, Q15). | `occ-property-methods.el`, `doc/occ-property-methods.org` |
 | G23 | **(FUTURE REQUIREMENT — decide and implement later.) Core installs the priority lattice, which belongs to the user.** `occ-initialize` calls `occ-do-priority-initialize` (`occ.el:325`), which hard-codes the `occ-do-add-ineq` chain for seven sample properties (`occ.el:248-259`). That is the one place where core names concrete properties, and it contradicts the black-box rule. Decided (Q12): the lattice is user configuration; the shape is deferred (Q13). Options: — a user-defined `occ-do-priority-initialize` that core stops calling, a `defcustom` of ineq specs, or an example block in the user's property file. See `PROJECT_UNDERSTANDING.md` §1.5 and §7. | `occ.el:248-259`, `occ.el:325` |
 
@@ -150,6 +150,26 @@ heading. Needs the clock-history notes that `occ-do-clock-in` already writes.
 Guard the `core-keybindings` require and degrade to a plain prefix key when
 Spacemacs is absent. Only worth doing if plain-Emacs use is a real target; it is
 a non-goal today.
+
+### P9 — Unified dual-policy selector (R14/R15, G21)
+
+Full requirement, design, acceptance criteria and traceability:
+**`UNMATCHED_SELECTOR.md`**. Summary of the ordered work:
+
+1. **U-1** one `occ-list-filters` definition (drop the dead twins at
+   `occ-filter-config.el:114,120`).
+2. **U-2** `(ctx null)` method for `occ-obj-rank-max-decendent-with`.
+3. **U-3** make a `ctsk`'s display rank use nil ctx, restoring the select/display
+   scale invariant.
+4. **U-4** editor spec becomes `(nil :positive :incremental :identity)`.
+5. **U-5** confirm read-only ancestors in the editor list.
+6. **U-6** decide `:positive` vs `:non-negative` — open, see
+   `UNMATCHED_SELECTOR.md` §5.1 (`:positive` alone can empty the list for a fresh
+   org file; recommendation is a fallback).
+7. **U-7** optional user-layer `level` property as a worked example.
+8. **U-8** mirror the two policies and the invariant into `doc/occ-design.org`.
+
+Definition of done and the headless verification plan are in that file (§7, §9).
 
 ## 4. Verification feasibility
 

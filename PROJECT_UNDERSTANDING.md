@@ -433,6 +433,10 @@ planned.
 
 ## 5. HELM-UNMATCHED-TSK-SELECTOR-priortization-work
 
+**Design and plan for this feature: `UNMATCHED_SELECTOR.md`** (requirements
+U1–U7, work items U-1…U-8, acceptance criteria A1–A7). This section is the
+analysis; that file is the specification.
+
 Author's decision (settled, Q1–Q5): the editor list gets its own rank
 calculation — **not against the live context** — with the same filter engine as
 the clock-in list, and an **opposite `dir`**. No depth limiting; the count shown
@@ -685,7 +689,12 @@ Settled (author):
 
 Still open:
 
-1. **Which shape for the lattice (Q13)?** Deferred to a future requirement: a
+1. **`:positive` or `:non-negative` for the editor list?** `:positive` keeps only
+   rank > 0, which empties the list for a fresh org file whose tasks carry no
+   `key`/`status`/`timebeing`/`deadline`/`scheduled`. `UNMATCHED_SELECTOR.md` §5.1
+   recommends `:positive` with a fallback to `:non-negative` when nothing ranks
+   above 0. Needs a decision before U-4 is finalised.
+2. **Which shape for the lattice (Q13)?** Deferred to a future requirement: a
    user-defined `occ-do-priority-initialize` that core no longer calls, a
    `defcustom` holding the ineq specs, or an example block in the user's property
    file. The last matches §1.5 best; the first is least invasive.

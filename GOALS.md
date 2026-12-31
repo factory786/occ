@@ -26,7 +26,10 @@ stay in sync**, and OCC is the thing that keeps them in sync.
    time. A gap in the clock is a bug, not a state.
 6. **Low ceremony.** Prompts are timed and auto-close; quiet mode exists; the UI
    is keyboard-only and exits on selection.
-7. **Open property protocol.** A property is a set of methods. Adding one must
+7. **One engine, two policies.** Clocking in and editing a task to match are the
+   same operation with opposite parameters. One selection pipeline, one filter
+   engine, two declarative policies — never two code paths that drift.
+8. **Open property protocol.** A property is a set of methods. Adding one must
    not require touching a registry, a class, or a switch statement; the menus,
    rank sets and checkout sets follow automatically from reflection.
 
@@ -59,3 +62,5 @@ stay in sync**, and OCC is the thing that keeps them in sync.
 - Adding a new context property takes one file of methods and no other edits.
 - When OCC must ask the user to make a task match, the task it offers is a
   *higher-level* one, so a single edit covers everything below it.
+- Changing selection behaviour means editing a policy (a spec list and two rank
+  functions), never touching the engine.

@@ -12,6 +12,32 @@ entries diff against.
 
 ## [Unreleased]
 
+### Added
+
+- **`UNMATCHED_SELECTOR.md`** — the next major requirement, specified end to end:
+  requirements U1–U7, design, work items U-1…U-8, acceptance criteria A1–A7,
+  verification plan, traceability and a definition of done. It turns the author's
+  intent ("same code for both selectors, opposite direction, elegant and
+  logically beautiful") into a checkable specification.
+- Requirement **R15** — one engine, two selection policies — and goal 7 in
+  `GOALS.md` ("One engine, two policies").
+- Phase **P9** in `IMPLEMENTATION_PLAN.md` summarising the ordered work.
+- `AGENTS.md` now points at `UNMATCHED_SELECTOR.md` as the next major requirement.
+
+### Documented design decisions
+
+- **The scale invariant.** Threshold points are computed from the select rank
+  function, then display ranks are compared against them, so the two rank
+  functions must share a scale. The clock-in list satisfies this (subtree max >=
+  own rank), which is what produces read-only ancestors; the editor list violates
+  it, which is the root cause of the unpruned tree.
+- **`dir` selects an end of the rank distribution**, it does not sort and does not
+  know tree level. Parents-first must therefore come from a property's rank
+  method (U7), not from the engine.
+- **`:positive` can empty the editor list** for a fresh org file, because rank-0
+  tasks are dropped. Open decision U-6, with a fallback to `:non-negative`
+  recommended.
+
 ### Documentation
 
 - Recorded how a filter chain composes: each stage's `seq-closure-fn` is the

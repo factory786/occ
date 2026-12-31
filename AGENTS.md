@@ -121,6 +121,9 @@ accurate when changing a file's responsibilities.
 - `REQUIREMENTS.md` — R1–R14 with implementation pointers.
 - `GOALS.md` — vision, goals, binding principles, success criteria.
 - `IMPLEMENTATION_PLAN.md` — gaps G1–G23, verification feasibility, ordered plan.
+- `UNMATCHED_SELECTOR.md` — **the next major requirement.** Requirements U1–U7,
+  design (one engine, two policies; the select/display scale invariant), work
+  items U-1…U-8, acceptance criteria A1–A7. Read with §5 of the understanding doc.
 - `CHANGELOG.md` — dated record of what changed in the docs and why.
 
 Two facts that reframe most questions about this repo:
