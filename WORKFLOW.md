@@ -69,16 +69,18 @@ These hold in every mode, including bulk ones.
    `IMPLEMENTATION_PLAN.md`, `REQUIREMENTS.md` and `PROJECT_UNDERSTANDING.md`
    disagree about scope, status or order, reconcile before implementing.
 9. **Clean worktree.** Finish or preserve unrelated work first. Never mix
-   pre-existing uncommitted changes into a goal branch.
-10. **`deps/` is not ours.** Vendored packages are read-only for OCC work. Fix
+   pre-existing uncommitted changes into a goal commit.
+10. **`agent/master` only.** No agent session commits to, merges into, or pushes
+    `master`. If a task appears to require it, stop and ask.
+11. **`deps/` is not ours.** Vendored packages are read-only for OCC work. Fix
     upstream or work around; never patch `deps/` for an OCC fix.
-11. **`occ-property-methods.el` is the end user's file.** Rank values, level
+12. **`occ-property-methods.el` is the end user's file.** Rank values, level
     preferences and nil-context behaviour of a property belong in a property
     method, never in the engine (`PROJECT_UNDERSTANDING.md` §1.5).
-12. **Docs travel with the change.** A commit that changes behaviour updates the
+13. **Docs travel with the change.** A commit that changes behaviour updates the
     docs that describe it, in the same commit. Stale commentary counts as a
     defect.
-13. **No secrets and no personal data** in any document, test fixture or log.
+14. **No secrets and no personal data** in any document, test fixture or log.
 
 ## Verification gates
 
@@ -202,10 +204,16 @@ and what remains.
 
 ## Delivery
 
-- Work happens on `agent/master`; `master` is the delivered branch.
-- One goal per branch and commit; the commit message names the goal ID.
-- Merge into `master` fast-forward where possible; keep history linear.
-- Push `master` and `agent/master` together so they never diverge.
+- **`agent/master` is the only branch an agent writes to.** Commit, merge and
+  push there, and nowhere else.
+- **`master` belongs to the author.** Never commit to it, never merge into it,
+  never push it from an agent session, not even when a request says "merge" —
+  "merge" means keep `agent/master` current and pushed, not cross-branch
+  delivery. Promoting `agent/master` to `master` is the author's action.
+- One goal per commit; the commit message names the goal ID.
+- Keep `agent/master` linear: rebase or fast-forward locally, never merge other
+  branches into it.
+- Push `agent/master` after every completed goal so the branch never lags.
 - No force-push to shared history.
 
 ## Document responsibilities

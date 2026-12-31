@@ -43,6 +43,12 @@ Loading the package requires helm, magit, org-capture+, switch-buffer-functions
 and the vendored `deps/` packages on `load-path` (runtime helpers:
 `occ-add-deps-libs`, `occ-load-pkg`, `occ-reload-lib`).
 
+## Branch policy
+
+`agent/master` is the only branch an agent writes to — commit, merge and push
+there only. `master` belongs to the author: never commit to it, merge into it,
+or push it. See `WORKFLOW.md` §Delivery.
+
 ## Gotchas
 
 - `(provide 'occ)` sits at the **top** of `occ.el`, before its requires —

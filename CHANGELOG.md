@@ -12,6 +12,14 @@ entries diff against.
 
 ## [Unreleased]
 
+### Changed
+
+- **Branch policy: `agent/master` only.** `WORKFLOW.md` §Delivery and
+  `AGENTS.md` now state that an agent session commits, merges and pushes
+  `agent/master` and nothing else; `master` belongs to the author and promoting
+  a change to it is the author's action. The earlier "push `master` and
+  `agent/master` together" rule is withdrawn.
+
 ### Added
 
 - **`WORKFLOW.md`** — how work is requested, planned, implemented and delivered.
