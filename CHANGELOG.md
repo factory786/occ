@@ -20,7 +20,9 @@ entries diff against.
 - `GOALS.md` — vision, goals, non-goals, binding design principles and success
   criteria.
 - `IMPLEMENTATION_PLAN.md` — layer-by-layer state map, defect inventory
-  (G1–G14), phased plan (P0–P8), verification strategy and risks.
+  (G1–G18), phased plan (P0–P8), verification feasibility and strategy, risks.
+  §4 records a real load attempt: what the environment can provide, the actual
+  dependency closure, and what remains unverifiable by an agent.
 - `CHANGELOG.md` — this file.
 
 ### Documented (not fixed)
@@ -28,7 +30,14 @@ entries diff against.
 Each of these is recorded in `IMPLEMENTATION_PLAN.md` §2 with its evidence.
 
 - No executable verification: no `emacs`/`cask` in the environment, no CI, no
-  Makefile.
+  Makefile. A load attempt after installing Emacs 30.1 is recorded in
+  `IMPLEMENTATION_PLAN.md` §4.
+- **The repo does not load.** `deps/org-capture+/org-capture+-lib.el` is missing
+  from the tree (and from upstream), yet three files require it.
+- `info+` and `org-onchange` are on neither GNU ELPA nor MELPA.
+- `Cask` lists `org-onchange` (unused by root files) and omits `list-utils` and
+  `elscreen` (both required).
+- Org version drift: declared `9.6.9` vs `9.7.11` shipped with Emacs 30.1.
 - Test suite is placeholder-only; `ert-occ-test` is marked `:expected-result
   :failed`.
 - `Cask` `files` omits 14 shipped files and lists a non-existent
