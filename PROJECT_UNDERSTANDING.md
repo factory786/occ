@@ -12,8 +12,25 @@ Every claim below is annotated with the code that implements it. Status labels:
 - **[USER-LAYER]** — not implemented *in the shipped example property file*.
   Core is not at fault; the end user supplies these methods (§1.5).
 
-Companion docs: `REQUIREMENTS.md` (R1–R13), `GOALS.md`, `IMPLEMENTATION_PLAN.md`
-(gaps G1–G20, verification §4), `doc/occ-design.org` (canonical design).
+Companion docs: `REQUIREMENTS.md` (R1–R14), `GOALS.md`, `IMPLEMENTATION_PLAN.md`
+(gaps G1–G23, verification §4), `CHANGELOG.md`, `doc/occ-design.org` (canonical
+design).
+
+## Contents
+
+| Section | Answers |
+|---|---|
+| §0 | Why a complete package goes unused — the two reasons, in the author's words |
+| §1 | The author's vocabulary mapped onto code symbols |
+| §1.5 | The two layers: core framework vs the end user's property file |
+| §2 | The five gates a context passes before a clock-in happens |
+| §3 | What "matching" means: the rank formula and the priority lattice |
+| §4 | The filter engine: thresholds, two rank functions, `dir`, chain composition |
+| §5 | The editor list (`HELM-UNMATCHED-TSK-SELECTOR`): what it does, what breaks, fix order |
+| §6 | Proposed / expected working — the settled target model |
+| §7 | Fifteen settled decisions and one deferred question |
+
+Read §1.5 before §5: the layer split decides what counts as a defect.
 
 ---
 

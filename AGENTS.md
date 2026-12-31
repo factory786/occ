@@ -111,3 +111,23 @@ Every `occ-*.el` carries: `;;; occ-xxx.el --- Title -*- lexical-binding: t; -*-`
 GPL-3 license block, `;;; Commentary:` (file role + pointer to
 `doc/occ-design.org`), `;;; Code:`, `(provide 'occ-xxx)`. Keep the Commentary
 accurate when changing a file's responsibilities.
+
+## Survey docs (read before planning work)
+
+- `PROJECT_UNDERSTANDING.md` — **start here.** How a clock-in actually happens
+  (trigger → association → selection → outcome), the rank formula, the filter
+  engine, the two selection policies, and 15 settled decisions. Every claim is
+  `file:line`-annotated.
+- `REQUIREMENTS.md` — R1–R14 with implementation pointers.
+- `GOALS.md` — vision, goals, binding principles, success criteria.
+- `IMPLEMENTATION_PLAN.md` — gaps G1–G23, verification feasibility, ordered plan.
+- `CHANGELOG.md` — dated record of what changed in the docs and why.
+
+Two facts that reframe most questions about this repo:
+
+1. **`occ-property-methods.el` is the end user's file**, an example of the
+   property protocol, not core. Core sees properties only through the 13
+   `impl`/`do-impl` generics. Rank values are user policy.
+2. **The two selectors are one pipeline** differing in object type and direction:
+   clock-in ranks `occ-ctxual-tsk` against the live context with `dir = t`; the
+   property editor ranks `occ-ctsk` against nil context with `dir = nil`.
