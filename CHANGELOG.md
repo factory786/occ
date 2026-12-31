@@ -58,8 +58,10 @@ Each of these is recorded in `IMPLEMENTATION_PLAN.md` §2 with its evidence.
   `outline-invisible-p`, which is now builtin with the same implementation. The
   single use site is one `when` at line 1008, so the `require` should go.
 - `org-onchange` is listed as a dependency but **no file requires it** — only
-  comments and `lwarn` log categories mention the name. The `Cask` entry is
-  stale and can be dropped.
+  comments and `lwarn` log categories mention the name. A copy exists in the
+  author's local tree at `deps/activity/archive/org-onchange.el` but is not
+  committed anywhere, and `archive/` is not on `load-path`, so the entry cannot
+  resolve from a clean checkout.
 - `Cask` omits `list-utils`, `elscreen`, `session` and `undo-tree`, all required
   to load.
 - Org version drift: declared `9.6.9` vs `9.7.11` shipped with Emacs 30.1. The
