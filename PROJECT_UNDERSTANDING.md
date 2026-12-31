@@ -96,10 +96,13 @@ Consequences:
 3. **One seam, and it is a real one.** Core *does* name sample properties in its
    default configuration: `occ-do-priority-initialize` (`occ.el:248-259`) declares
    the priority lattice for `root`, `key`, `status`, `currfile`, `timebeing`,
-   `current-clock`, `git-branch`. A user who renames or drops those properties must
-   adjust the defaults too. Everything else is a genuine black box — the property
-   names inside `(occ-testing ...)` blocks (`occ-prop-base.el:560-569`) are
-   development harnesses, not runtime dependencies.
+   `current-clock`, `git-branch`, and it is called by core from `occ-initialize`
+   (`occ.el:325`). A user who renames or drops those properties must adjust the
+   defaults too. **Author's decision (Q12): the lattice is user configuration**, so
+   core should stop installing it and ship it as an editable example (G23).
+   Everything else is a genuine black box — the property names inside
+   `(occ-testing ...)` blocks (`occ-prop-base.el:560-569`) are development
+   harnesses, not runtime dependencies.
 4. **Documentation gap.** Neither the file header nor `doc/occ-property-methods.org`
    says "users provide these" — the Commentary reads as if it were core. Worth
    stating in the header so the contract is discoverable. **[GAP] doc-only.**
@@ -356,6 +359,18 @@ direction the same way.
 So `dir` inverts *which end of the rank distribution passes the threshold*. It
 has no notion of tree level.
 
+**Naming:** this one parameter surfaces under three names, all the same thing:
+
+| Surface | Name | Where |
+|---|---|---|
+| comparator / incrementor / decrementor argument | `dir` | `occ-filter-base.el:216-247` |
+| dynamic-filter slot and keyword | `filter-dir` / `:filter-dir` | `occ-filter-base.el:253,331,358,366,373` |
+| leading bare element of a spec list | `t` or `nil` | `occ-filter-config.el:125,139` |
+
+So "the leading `t`/`nil` in a spec list" and "the `dir` argument" and
+"`filter-dir`" are the same knob; the bare element is what sets `filter-dir` for
+the rest of the chain (`occ-filter-base.el:373`).
+
 ---
 
 ## 5. HELM-UNMATCHED-TSK-SELECTOR-priortization-work
@@ -600,14 +615,19 @@ Settled (author):
 | Q7 | Should a level/depth property join the nil-ctx rank for parents-first? | Decided **by a property method**, not by the engine. Rank values are user policy; users return whatever rank they consider right (§1.5). |
 | Q8 | Should quitting a non-empty clock-in list change the editor's policy? | No — keep current behaviour. Quitting is a deliberate choice *not* to pick a matched task, which is exactly the signal that the user wants to edit a non-matching task into the list. |
 | Q9 | Are the shipped property methods core or example? | Example. `occ-property-methods.el` is the end user's file: an initial, essential demonstration of the protocol. Core treats it as a black box that satisfies the protocol only. |
+| Q10 | Should the example grow a `level` property as a worked demonstration of user-defined rank policy? | Can be — approved as an example-layer addition, not required by the framework (G22). |
+| Q11 | Should the header of `occ-property-methods.el` declare itself the user's file? | Yes — the author forgot to state it; it must say so, and `doc/occ-property-methods.org` with it (G22). |
+| Q12 | Should the priority lattice be user configuration rather than called from `occ-initialize`? | Yes — it is for the final user. Core currently installs it at `occ.el:325`, which contradicts the black-box rule (G23). |
 
 Still open:
 
-1. Should the shipped example grow a `level` property, purely as a worked
-   demonstration of "user-defined rank policy"? Not required by the framework,
-   but it is the case users will hit first.
-2. Should the header of `occ-property-methods.el` state that it is the user's
-   file and is meant to be replaced? Currently it reads as core (§1.5 point 4).
-3. The priority lattice (§3.0) names seven sample properties. Should the lattice
-   itself be shipped as *user configuration* (an example `occ-do-add-ineq` block
-   the user edits) rather than called from `occ-initialize`?
+1. **How should the user supply the lattice?** Three shapes are possible: a
+   user-defined `occ-do-priority-initialize` that core no longer calls, a
+   `defcustom` holding the ineq specs, or an example block in the user's property
+   file. The last matches §1.5 best; the first is least invasive.
+2. **Should `dir` and `filter-dir` be one name?** They are one parameter (§4.3);
+   `dir` is the function-level name and `filter-dir` the slot/keyword name.
+   Unifying them is a code change, so it stays open until implementation.
+3. **Does the example's `level` property belong in the shipped file or only in
+   `occ-skeleton.txt`?** The skeleton is the documented template; a shipped
+   property is a stronger demonstration but also more code the user must delete.

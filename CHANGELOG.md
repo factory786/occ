@@ -14,6 +14,16 @@ entries diff against.
 
 ### Documentation
 
+- Recorded that `dir` (comparator/incrementor argument) and `filter-dir`
+  (dynamic-filter slot, `:filter-dir` keyword) are **one parameter**, set by the
+  leading bare `t`/`nil` of a spec list. Three names for the knob that
+  distinguishes the two selector policies (G24).
+- Decided the priority lattice is user configuration, not core: `occ-initialize`
+  currently installs it at `occ.el:325`, contradicting the black-box rule (G23).
+- Decided `occ-property-methods.el` and `doc/occ-property-methods.org` must state
+  that they are the end user's file (G22), and approved adding a `level` property
+  as a worked example of user-defined rank policy.
+
 - `PROJECT_UNDERSTANDING.md` now separates the two layers of the project: the
   core framework and `occ-property-methods.el`, which is the **end user's**
   implementation file (an initial example of the property protocol, meant to be
