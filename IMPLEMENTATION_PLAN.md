@@ -4,6 +4,15 @@ Survey snapshot: 2026-12-31. 63 root `*.el` files, ~20.7k lines; 12 vendored
 packages in `deps/`; 12 MELPA recipes. Single grafted commit in this clone, so
 no usable history — the state below was read from the source.
 
+**Behavioural model lives in `PROJECT_UNDERSTANDING.md`** (trigger → association
+→ selection → outcome pipeline, the rank formula, and the filter policy). This
+file covers state, gaps, phases and the **milestone registry (§7)**; read that
+one to understand *how* a clock-in happens.
+
+**Work is delivered by milestone.** `WORKFLOW.md` defines the process; §7 below
+is the canonical milestone list, and `GOALS.md` records the status of each goal.
+Sections 1–6 are the survey and the detailed plan; §7 is what gets scheduled.
+
 ## 1. What exists
 
 | Layer | Files | State |
@@ -50,6 +59,11 @@ Ordered by how much they block other work.
 | G18 | **Org version drift, and it bites.** `occ-pkg.el` declares org `9.6.9`; Emacs 30.1 ships `9.7.11`. The reflection test fails on this stack (G20). | `occ-pkg.el`, §4.5 |
 | G19 | **356 byte-compile warnings, 0 errors.** 276 are unused-argument/variable noise; the rest include two hard arity errors (`occ-util-plist-mapcar`, `org-entry-delete`), four duplicate function definitions, and 39 unknown-function / free-variable references. | §4.4 |
 | G20 | **The reflection test fails for a knowable reason.** `ert-occ-test-match-prop-method-args` calls `occ-obj-cl-method-sigs-matched-arg` with an `occ-ctx`, but only the `(args cons)` method is active; the `(ctx occ-ctx)` variant it needs is commented out directly below it. | `occ-prop-base.el:122`, `occ-obj-common.el:344-350` |
+| G21 | **Editor-list prioritisation is half-wired.** Core defects: (a) `rank-display-fn` defaults to `occ-obj-rank-max-decendent`, which on a `ctsk` uses the **stored live ctx** (`occ-rank.el:570-575`), giving 0 for unmatched tasks — so with `dir = nil` the display test `pivot >= 0` always passes and nothing is pruned; (b) no `(ctx null)` method for `occ-obj-rank-max-decendent-with` (`occ-rank.el:393`); (c) the editor spec is `(nil :incremental :identity)` with no `:positive` (`occ-filter-config.el:125`), unlike `occ-match-filters`; (d) `occ-list-filters` is defined three times, only the last effective. The nil-ctx *ranking* itself works: the list builds `occ-ctsk` and `occ-obj-rank` on a `ctsk` ranks with nil (`occ-rank.el:594-600`). Fix list: `PROJECT_UNDERSTANDING.md` §5.7 and `UNMATCHED_SELECTOR.md` §4 (work items U-1…U-6). | `occ-filter-config.el`, `occ-rank.el`, `occ-filter-base.el` |
+| G22 | **The user-file contract is undocumented, and the example under-demonstrates it.** `occ-property-methods.el` is the end user's implementation file — an initial example of the property protocol, meant to be replaced or extended — but neither its Commentary nor `doc/occ-property-methods.org` says so; both read as core. Decided (Q11): both must state it. Only 6 of 9 rank-capable properties demonstrate the `(ctx null)` rank case, and no property demonstrates a *level*-style rank policy, so the two patterns a user must copy are incompletely shown; a `level` property may be added as a worked example in **both** the shipped file and `occ-skeleton.txt` (Q10, Q15). | `occ-property-methods.el`, `doc/occ-property-methods.org` |
+| G23 | **(FUTURE REQUIREMENT — decide and implement later.) Core installs the priority lattice, which belongs to the user.** `occ-initialize` calls `occ-do-priority-initialize` (`occ.el:325`), which hard-codes the `occ-do-add-ineq` chain for seven sample properties (`occ.el:248-259`). That is the one place where core names concrete properties, and it contradicts the black-box rule. Decided (Q12): the lattice is user configuration; the shape is deferred (Q13). Options: — a user-defined `occ-do-priority-initialize` that core stops calling, a `defcustom` of ineq specs, or an example block in the user's property file. See `PROJECT_UNDERSTANDING.md` §1.5 and §7. | `occ.el:248-259`, `occ.el:325` |
+
+**Naming convention, not a defect.** The filter direction is `dir` inside the small functions (`occ-obj-filter-comparator` / `-incrementor` / `-decrementor`) and `filter-dir` at larger scope (dynamic-filter slot, `:filter-dir` keyword, recursive builder); the leading bare `t`/`nil` of a spec list is what sets it. Each function is internally consistent, so both names stay (Q14). `dir` and `filter-dir` are the same parameter — see `PROJECT_UNDERSTANDING.md` §4.3.
 
 ## 3. Plan
 
@@ -141,6 +155,26 @@ heading. Needs the clock-history notes that `occ-do-clock-in` already writes.
 Guard the `core-keybindings` require and degrade to a plain prefix key when
 Spacemacs is absent. Only worth doing if plain-Emacs use is a real target; it is
 a non-goal today.
+
+### P9 — Unified dual-policy selector (R14/R15, G21)
+
+Full requirement, design, acceptance criteria and traceability:
+**`UNMATCHED_SELECTOR.md`**. Summary of the ordered work:
+
+1. **U-1** one `occ-list-filters` definition (drop the dead twins at
+   `occ-filter-config.el:114,120`).
+2. **U-2** `(ctx null)` method for `occ-obj-rank-max-decendent-with`.
+3. **U-3** make a `ctsk`'s display rank use nil ctx, restoring the select/display
+   scale invariant.
+4. **U-4** editor spec becomes `(nil :positive :incremental :identity)`.
+5. **U-5** confirm read-only ancestors in the editor list.
+6. **U-6** decide `:positive` vs `:non-negative` — open, see
+   `UNMATCHED_SELECTOR.md` §5.1 (`:positive` alone can empty the list for a fresh
+   org file; recommendation is a fallback).
+7. **U-7** optional user-layer `level` property as a worked example.
+8. **U-8** mirror the two policies and the invariant into `doc/occ-design.org`.
+
+Definition of done and the headless verification plan are in that file (§7, §9).
 
 ## 4. Verification feasibility
 
@@ -246,11 +280,13 @@ named defects, and four are worth acting on without further thought:
 | `occ-util-plist-mapcar` called with 3 arguments, accepts 2 | `occ-obj-ctor.el:155` |
 | `org-entry-delete` called with 3 arguments, accepts 2 | `occ-prop-org.el:107` |
 | `occ-cl-method-param-signs`, `occ-cl-method-param-case` each defined twice | `occ-cl-utils.el:341,350` |
-| `occ-list-filters` defined twice | `occ-filter-config.el:120,125` |
+| `occ-list-filters` defined **three times** (two warnings) | `occ-filter-config.el:114,120,125` |
 
 The first two are hard arity errors: `wrong-number-of-arguments` the moment the
-path runs. The last two mean the earlier definition is dead — a copy-paste edit
-that changed one and not the other. Add the obsolete-`helm` call (`helm-mark-
+path runs. The duplicates mean the earlier definitions are dead — a copy-paste
+edit that changed one and not the others. For `occ-list-filters` this is not
+cosmetic: the *third* definition is the effective one, so an edit to the first
+two changes nothing and looks like a code bug (see G21). Add the obsolete-`helm` call (`helm-mark-
 current-line` → `helm-select-current-line`, `occ-helm-method.el:98`) and the 39
 unknown-function / free-variable references, and that is the triage list.
 
@@ -308,3 +344,106 @@ targets. None of the three is evidence of a broken clock engine.
 | Rank cache invalidation is easy to miss on new write paths. | Make "invalidate ranks" part of the `occ-do-operation` contract, and test it (P2.2). |
 | Finishing stubs breaks the "not run ahead" discipline. | Implement in the order above; keep stubs signalling `occ-error` until their turn. |
 | An agent reports "verified" on the strength of a shimmed load. | Any claim must name the shims used and the Emacs/org versions. |
+
+## 7. Milestone registry
+
+This is the canonical milestone list. `WORKFLOW.md` selects milestones from here
+and only from here; `GOALS.md` records each goal's status.
+
+Rules:
+
+- One milestone at a time, earliest incomplete non-deferred first. No skipping.
+- Each goal belongs to exactly one milestone. Goal IDs are `OG-<n>` in
+  `GOALS.md`; a goal not listed here is backlog and cannot be selected.
+- A milestone closes only when every required goal is ✅ or explicitly ⏸ in the
+  authoritative docs. A 🟡 goal keeps the milestone open.
+- Before implementation starts, the mode's question batch is answered and
+  recorded (§7.1).
+
+| Milestone | Name | Required goals | Exit condition | Status |
+|---|---|---|---|---|
+| **M0** | Documentation baseline | OG-1, OG-2, OG-3 | Survey docs exist, every `file:line` resolves, decisions carry stable `Q` IDs, the next requirement is specified | ✅ Complete |
+| **M1** | Loadable and verifiable | OG-4 … OG-8 | From a clean checkout: `cask install`, batch load, `cask build`, ert, and the object-consistency check all run reproducibly on a pinned Emacs/org, and CI enforces them | ⬜ Not started |
+| **M2** | Unified dual-policy selector | OG-9 … OG-14 | The editor list prunes by nil-context rank with the opposite direction; ancestors stay read-only; the clock-in list is unchanged; acceptance criteria A1–A7 hold | ⬜ Not started — **next** |
+| **M3** | Packaging correctness | OG-15 … OG-18 | The MELPA recipe installs and loads the package from a clean environment; versions and dependencies agree | ⬜ Not started |
+| **M4** | User layer and property protocol | OG-19, OG-20, OG-21 | The property file and its org doc declare themselves user code; the lattice is user configuration; a `level` example ships in the file and the skeleton | ⬜ Not started |
+| **M5** | Stub completion | OG-22 … OG-26 | Each named stub is implemented or stays signalling `occ-error` under the "not run ahead" rule | ⬜ Not started |
+| **M6** | Optional decoupling | OG-27 | The package loads outside Spacemacs | ⏸ Deferred |
+
+### 7.1 Why this order
+
+- **M1 before everything.** Without a reproducible load, a compile baseline and a
+  green ert gate, no later claim of "verified" is trustworthy (§4.1, §4.5). The
+  capability exists; the gate does not.
+- **M2 second, though it is the author's priority among features.** It is the
+  only milestone whose failure mode is silent — a selector that lists everything
+  looks like it works. It needs M1's gate to be checked.
+- **M3 after M2.** Packaging is correctness for users, not for the engine, and
+  it is cheap; but a package that installs and mis-selects is worse than one that
+  selects correctly and installs awkwardly.
+- **M4 is user-layer work**, independent of the engine. It follows M2 because
+  the `level` example is only meaningful once the editor policy is settled.
+- **M5 is last among the non-optional** because those stubs are deliberately
+  unfinished (`doc/devel.org`, "not run ahead"). Implementing them early would
+  violate that discipline.
+- **M6 is optional** and deferred: the author's target is Spacemacs.
+
+### 7.2 Milestone detail
+
+#### M0 — Documentation baseline ✅
+
+Scope: `PROJECT_UNDERSTANDING.md` (behaviour model, §1.5 layer split, §7
+decisions), `REQUIREMENTS.md` (R1–R15), `GOALS.md` (register), this plan (gaps
+G1–G23, phases P0–P9), `UNMATCHED_SELECTOR.md` (next requirement),
+`WORKFLOW.md` (process), `CHANGELOG.md`. Evidence: commits `0aa3c3f` … `7b7c96d`
+and the follow-up commits of this milestone.
+
+#### M1 — Loadable and verifiable
+
+Draws on phase **P0** and gaps G1, G2, G18, G19, G20. Ordered goals: OG-4
+(reproducible load), OG-5 (compile baseline), OG-6 (ert triage and gate), OG-7
+(objects check), OG-8 (CI). Deliberately *not* in scope: fixing the 39
+unknown-function warnings beyond recording them, and any feature work.
+
+#### M2 — Unified dual-policy selector
+
+Draws on phase **P9**, gap G21, requirement R15, spec `UNMATCHED_SELECTOR.md`.
+Ordered goals: OG-9 (single spec list), OG-10 (nil-context subtree max), OG-11
+(`ctsk` display rank), OG-12 (editor policy), OG-13 (read-only ancestors),
+OG-14 (`:positive` decision, needed before OG-12 is final). Exit evidence: the
+headless tests of `UNMATCHED_SELECTOR.md` §7 plus a manual Spacemacs pass for
+A2/A3.
+
+#### M3 — Packaging correctness
+
+Draws on phase **P1** and gaps G3, G4, G5, G13, G16, G17. Independent of the
+engine; can be done in any order after M1.
+
+#### M4 — User layer and property protocol
+
+Draws on gaps G22, G23 and decisions Q10, Q11, Q12, Q13 (deferred shape), Q15.
+The only milestone that edits user-layer files rather than core.
+
+#### M5 — Stub completion
+
+Draws on phases **P3–P7** and gaps G6, G7, G8, G9, G10, G11, G12. Order within
+the milestone follows "not run ahead": latent defects first (OG-22), then the
+smallest completion (OG-23 `timebeing`), then unnamed merge (OG-24), then the
+two larger features (OG-25 day workflow, OG-26 resolve-clock).
+
+#### M6 — Optional decoupling ⏸
+
+Draws on phase **P8** and gap G14. Deferred until the author asks for
+non-Spacemacs portability.
+
+### 7.3 Milestone decision log
+
+Answers to the question batch required by `WORKFLOW.md` (gate 2) are recorded
+here, one row per milestone. Decisions with cross-milestone impact also get a
+`Q` entry in `PROJECT_UNDERSTANDING.md` §7.
+
+| Date | Milestone | Question | Decision | Recorded in |
+|---|---|---|---|---|
+| 2026-12-31 | M0 | — | Baseline accepted; no implementation questions yet | this file |
+| — | M1 | — | not asked yet | — |
+| — | M2 | — | not asked yet (see `UNMATCHED_SELECTOR.md` §5.1 for the one known question) | — |

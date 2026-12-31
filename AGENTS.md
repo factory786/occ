@@ -43,6 +43,12 @@ Loading the package requires helm, magit, org-capture+, switch-buffer-functions
 and the vendored `deps/` packages on `load-path` (runtime helpers:
 `occ-add-deps-libs`, `occ-load-pkg`, `occ-reload-lib`).
 
+## Branch policy
+
+`agent/master` is the only branch an agent writes to — commit, merge and push
+there only. `master` belongs to the author: never commit to it, merge into it,
+or push it. See `WORKFLOW.md` §Delivery.
+
 ## Gotchas
 
 - `(provide 'occ)` sits at the **top** of `occ.el`, before its requires —
@@ -111,3 +117,30 @@ Every `occ-*.el` carries: `;;; occ-xxx.el --- Title -*- lexical-binding: t; -*-`
 GPL-3 license block, `;;; Commentary:` (file role + pointer to
 `doc/occ-design.org`), `;;; Code:`, `(provide 'occ-xxx)`. Keep the Commentary
 accurate when changing a file's responsibilities.
+
+## Survey docs (read before planning work)
+
+- `WORKFLOW.md` — **how work is done here**: modes, gates, verification layers,
+  delivery. Read it before starting a milestone.
+- `PROJECT_UNDERSTANDING.md` — **start here for behaviour.** How a clock-in actually happens
+  (trigger → association → selection → outcome), the rank formula, the filter
+  engine, the two selection policies, and 15 settled decisions. Every claim is
+  `file:line`-annotated.
+- `REQUIREMENTS.md` — R1–R14 with implementation pointers.
+- `GOALS.md` — goal register (`OG-<n>`), status legend, acceptance criteria,
+  evidence, plus vision, product goals, binding principles, success criteria.
+- `IMPLEMENTATION_PLAN.md` — gaps G1–G23, verification feasibility, phases P0–P9,
+  and the **milestone registry (§7)** that work is scheduled from.
+- `UNMATCHED_SELECTOR.md` — **the next major requirement.** Requirements U1–U7,
+  design (one engine, two policies; the select/display scale invariant), work
+  items U-1…U-8, acceptance criteria A1–A7. Read with §5 of the understanding doc.
+- `CHANGELOG.md` — dated record of what changed in the docs and why.
+
+Two facts that reframe most questions about this repo:
+
+1. **`occ-property-methods.el` is the end user's file**, an example of the
+   property protocol, not core. Core sees properties only through the 13
+   `impl`/`do-impl` generics. Rank values are user policy.
+2. **The two selectors are one pipeline** differing in object type and direction:
+   clock-in ranks `occ-ctxual-tsk` against the live context with `dir = t`; the
+   property editor ranks `occ-ctsk` against nil context with `dir = nil`.
