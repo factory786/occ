@@ -4,6 +4,10 @@ Survey snapshot: 2026-12-31. 63 root `*.el` files, ~20.7k lines; 12 vendored
 packages in `deps/`; 12 MELPA recipes. Single grafted commit in this clone, so
 no usable history — the state below was read from the source.
 
+**Behavioural model lives in `PROJECT_UNDERSTANDING.md`** (trigger → association
+→ selection → outcome pipeline, the rank formula, and the filter policy). This
+file covers state and gaps; read that one to understand *how* a clock-in happens.
+
 ## 1. What exists
 
 | Layer | Files | State |
@@ -49,6 +53,7 @@ Ordered by how much they block other work.
 | G17 | **`Cask` does not describe the real dependency closure.** Missing `list-utils`, `elscreen`, `session`, `undo-tree`, all of which the load requires; and it lists `org-onchange`, which nothing requires (G16). | `Cask`, §4.2 |
 | G18 | **Org version drift, and it bites.** `occ-pkg.el` declares org `9.6.9`; Emacs 30.1 ships `9.7.11`. The reflection test fails on this stack (G20). | `occ-pkg.el`, §4.5 |
 | G19 | **356 byte-compile warnings, 0 errors.** 276 are unused-argument/variable noise; the rest include two hard arity errors (`occ-util-plist-mapcar`, `org-entry-delete`), four duplicate function definitions, and 39 unknown-function / free-variable references. | §4.4 |
+| G21 | **Unmatched-list prioritisation is unimplemented, and its attempted mechanism is on the wrong axis.** Intent: the property-editor task list should favour *higher-level* tasks, so one property edit fixes a whole subtree. What exists is a direction knob (`filter-dir`, the leading `t`/`nil` of a spec list) that inverts the **rank** comparison (`occ-filter-base.el:216-247`) — it cannot express tree level, and when nothing matches all ranks are equal so every direction is equivalent. Compounding it, `occ-list-filters` is defined three times (`occ-filter-config.el:114,120,125`) with only the last effective. Diagnosis and decomposition: `PROJECT_UNDERSTANDING.md` §5. | `occ-filter-config.el`, `occ-filter-base.el` |
 | G20 | **The reflection test fails for a knowable reason.** `ert-occ-test-match-prop-method-args` calls `occ-obj-cl-method-sigs-matched-arg` with an `occ-ctx`, but only the `(args cons)` method is active; the `(ctx occ-ctx)` variant it needs is commented out directly below it. | `occ-prop-base.el:122`, `occ-obj-common.el:344-350` |
 
 ## 3. Plan
@@ -246,11 +251,13 @@ named defects, and four are worth acting on without further thought:
 | `occ-util-plist-mapcar` called with 3 arguments, accepts 2 | `occ-obj-ctor.el:155` |
 | `org-entry-delete` called with 3 arguments, accepts 2 | `occ-prop-org.el:107` |
 | `occ-cl-method-param-signs`, `occ-cl-method-param-case` each defined twice | `occ-cl-utils.el:341,350` |
-| `occ-list-filters` defined twice | `occ-filter-config.el:120,125` |
+| `occ-list-filters` defined **three times** (two warnings) | `occ-filter-config.el:114,120,125` |
 
 The first two are hard arity errors: `wrong-number-of-arguments` the moment the
-path runs. The last two mean the earlier definition is dead — a copy-paste edit
-that changed one and not the other. Add the obsolete-`helm` call (`helm-mark-
+path runs. The duplicates mean the earlier definitions are dead — a copy-paste
+edit that changed one and not the others. For `occ-list-filters` this is not
+cosmetic: the *third* definition is the effective one, so an edit to the first
+two changes nothing and looks like a code bug (see G21). Add the obsolete-`helm` call (`helm-mark-
 current-line` → `helm-select-current-line`, `occ-helm-method.el:98`) and the 39
 unknown-function / free-variable references, and that is the triage list.
 

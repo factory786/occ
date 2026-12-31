@@ -56,3 +56,5 @@ stay in sync**, and OCC is the thing that keeps them in sync.
 - A wrong clock is corrected by OCC proposing a fix (edit properties, checkout,
   or unnamed task) rather than by the user hunting through the task tree.
 - Adding a new context property takes one file of methods and no other edits.
+- When OCC must ask the user to make a task match, the task it offers is a
+  *higher-level* one, so a single edit covers everything below it.
