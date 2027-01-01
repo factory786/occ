@@ -309,9 +309,9 @@ UNFILTERED-COUNT and FILTERED-COUNT numbers with the collection
 description into the standard select matching prompt."
   (ignore obj)
   (let ((override        (and prompt
-                            (consp prompt)
-                            (eq :overrride
-                                (cl-first prompt))))
+                              (consp prompt)
+                              (eq :overrride
+                                  (cl-first prompt))))
         (prompt          (when (consp prompt)
                            (if (consp (cl-rest prompt))
                                (nth 1 prompt)
@@ -319,14 +319,14 @@ description into the standard select matching prompt."
         (collection-name (occ-obj-collection-name collection))
         (collection-desc (occ-obj-collection-desc collection)))
     (if (and override
-           prompt)
+             prompt)
         prompt
       (format "Select matching %s(%d/%d) [%s]%s"
               obj-class-name
               unfiltered-count
               filtered-count
               (or collection-desc
-                 collection-name)
+                  collection-name)
               (format " %s" (or prompt ""))
               (if dyn-filter (format " %s" (occ-helm-pivot-label dyn-filter)) "")))))
 
@@ -437,6 +437,11 @@ occ-obj-candidate. Returns a new occ-combined-dyn-filter."
                                        :seq-closure-fn       (occ-combined-dyn-filter-seq-closure-fn  combined-dyn-filter)
                                        :display-filter-closure-fn (occ-obj-build-helm-candidate-closure-fn (occ-combined-dyn-filter-display-filter-closure-fn combined-dyn-filter))
                                        :selectable-filter-closure-fn (occ-obj-build-helm-candidate-closure-fn (occ-combined-dyn-filter-selectable-filter-closure-fn combined-dyn-filter))
+
+                                       :points-closure-fn    (occ-combined-dyn-filter-points-closure-fn combined-dyn-filter)
+
+                                       :pivot-closure-fn     (occ-combined-dyn-filter-pivot-closure-fn combined-dyn-filter)
+
                                        :increment-closure-fn (occ-obj-build-helm-command-closure-fn (occ-combined-dyn-filter-increment-closure-fn combined-dyn-filter))
                                        :decrement-closure-fn (occ-obj-build-helm-command-closure-fn (occ-combined-dyn-filter-decrement-closure-fn combined-dyn-filter))
                                        :reset-closure-fn     (occ-obj-build-helm-command-closure-fn (occ-combined-dyn-filter-reset-closure-fn combined-dyn-filter)))))
