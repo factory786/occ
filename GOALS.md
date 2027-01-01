@@ -55,12 +55,12 @@ _Last updated: 2026-12-31._
 |---|---|---:|---:|---:|---:|
 | 1. Documentation baseline | M0 | 3 | 0 | 0 | 0 |
 | 2. Loadability and verification | M1 | 0 | 0 | 5 | 0 |
-| 3. Unified dual-policy selector | M2 | 0 | 0 | 8 | 0 |
+| 3. Unified dual-policy selector | M2 | 0 | 0 | 9 | 0 |
 | 4. Packaging correctness | M3 | 0 | 0 | 4 | 0 |
 | 5. User layer and property protocol | M4 | 0 | 0 | 3 | 0 |
 | 6. Stub completion | M5 | 0 | 0 | 5 | 0 |
 | 7. Optional decoupling | M6 | 0 | 0 | 0 | 1 |
-| **Total** | | **3** | **0** | **25** | **1** |
+| **Total** | | **3** | **0** | **26** | **1** |
 
 ---
 
@@ -269,6 +269,14 @@ the direction is passed as an explicit keyword; it never silently defaults to `t
 match clock-in (`occ-collections-all`) or documented as default-plus-unnamed only.
 
 **Work item:** U-10. **Gap:** G21(h).
+
+## OG-30 — Gate inversion is a true mirror ⬜ Not achieved
+
+**Acceptance criteria:** `:non-negative` uses pivot `0` with `>=`, so `dir = t`
+keeps `rank >= 0` and `dir = nil` keeps `rank <= 0`; no rank is dropped by both
+directions. The `t` direction keeps the same set as today.
+
+**Work item:** U-11. **Gap:** G21(i). **Rule:** `UNMATCHED_SELECTOR.md` §2.3 (Rule 3).
 
 ### Area 4 — Packaging correctness (M3)
 

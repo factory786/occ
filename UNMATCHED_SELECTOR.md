@@ -83,6 +83,7 @@ enforced (§3.2).
 | **D7** | Direction is expressible **only** as a bare head element in the spec; no call site accepts a direction keyword. | `occ-filter-base.el:327-333`, `:386-403`; `occ-select.el:182-200`; `occ-helm-method.el:425-451`; `occ-clock.el:282-297`. | A spec without a bare head silently means `t`, and no call site can override it. D4 makes the head easy to misread. |
 | **D8** | The editor lists `occ-collections-default` (default + unnamed); clock-in lists `occ-collections-all`. | `occ-property-editor.el:453-454`; `occ-clock.el:288-289`; `occ.el:139-147`. | A task outside the default collection can never appear in the editor list, whatever the filter does. |
 | **D9** | `:incremental` points are the distinct ranks in **tree order**, unsorted. | `occ-filter-config.el:57-61`. | `(nth pivot points)` is a legal threshold, but stepping the pivot does not sweep monotonically. The name over-promises. |
+| **D11** | `:non-negative` encodes "rank >= 0" as "rank > -1", so inverting it gives **rank <= -2**, not rank <= 0. | `occ-filter-config.el:77-86` (`points-gen-fn` returns `(list -1)`, `compare-fn` is `>`); inversion at `occ-filter-base.el:216-228`. | The two directions are not mirror images: `dir = t` drops `-1` and below, `dir = nil` drops `-1` and above, so **-1 belongs to neither** and 0 belongs to only one. |
 | **D10** | The **first** element of a spec owns the display closure, so a gate filter there replaces threshold pruning with its own comparison. | `occ-filter-base.el:355-380` returns the filter built for the head spec; helm reads *that* filter's display closure (`occ-helm-method.el:368`, `:379-384`). | **§3.5 as written puts `:positive` first**, whose points are `(list 0)` and comparison is `>` — under `dir = nil` the display test becomes `0 > rank`, i.e. only negative ranks: an empty list. |
 
 ---
@@ -177,15 +178,45 @@ filter in that position replaces pruning with its own one-shot comparison: put
 **Rule 2 — `dir` flips gate filters too.** `dir` reaches every spec in the chain,
 so each gate means the opposite of its name when `dir` is `nil`:
 
-| Gate | points | compare | `dir = t` keeps | `dir = nil` keeps |
-|---|---|---|---|---|
-| `:incremental` | distinct ranks | `>=` | `rank >= pivot` | `rank <= pivot` |
-| `:positive` | `(list 0)` | `>` | `rank > 0` | `rank < 0` |
-| `:non-negative` | `(list -1)` | `>` | `rank >= 0` | `rank <= -2` |
-| `:negative` | `(list 0)` | `<` | `rank < 0` | `rank > 0` |
+| Gate | pivot | compare | `dir = t` keeps | `dir = nil` keeps | mirror? |
+|---|---|---|---|---|---|
+| `:incremental` | a data rank | `>=` | `rank >= pivot` | `rank <= pivot` | yes |
+| `:positive` | `0` | `>` | `rank >= 1` | `rank <= -1` | yes — 0 is excluded both ways |
+| `:non-negative` | `-1` (sentinel) | `>` | `rank >= 0` | `rank <= -2` | **no** — see Rule 3 |
+| `:negative` | `0` | `<` | `rank <= -1` | `rank >= 1` | yes |
 
 So "keep rank > 0" under `dir = nil` must be written `:negative`. A gate is not
 direction-neutral, and no name in the filter set says so.
+
+**Rule 3 — the pivot must be the boundary value, and the comparison must carry
+the inclusivity.** With `>` and pivot `p`, `dir = t` keeps `rank > p` and
+`dir = nil` keeps `rank < p`: the two sets are disjoint and **p belongs to
+neither**, which is exactly right for "positive" (`p = 0`) and exactly wrong for
+`:non-negative`. `:non-negative` gets its boundary by stealth: it encodes
+"rank >= 0" as "rank > -1", and inverting *moves the comparison, not the
+sentinel*, so the far side becomes `rank < -1`, i.e. `rank <= -2`. The band
+`-1 … 0` is silently dropped in both directions (D11).
+
+Correct form, with the anchor value as the boundary and `>=` as the inclusive
+comparison:
+
+```elisp
+(occ-obj-build-static-filter :non-negative
+                             "Non-Negative"
+                             :points-gen-fn #'(lambda (ctx sequence &key rank)
+                                                (list 0))   ; 0 is the boundary
+                             :compare-fn #'>=               ; boundary included
+                             ...)
+```
+
+Then `dir = t` keeps `rank >= 0` and `dir = nil` keeps `0 >= rank`, i.e.
+`rank <= 0` — the mirror the name promises. For integers this is **identical to
+today in the `t` direction** (`> -1` ⇔ `>= 0`), so the clock-in list cannot
+change; only the inverted direction is repaired. That makes it a safe edit.
+
+The rule does not apply to `:incremental`, whose pivot is a sampled data rank
+rather than a boundary; `>=` already mirrors it because the pivot itself is the
+included value.
 
 **The consequence that decides the design question.** Gates placed after the head
 do not prune the display at all — they only clear `selectable`. And the head's own
@@ -368,10 +399,13 @@ Ordered so each step is verifiable on its own. No step depends on a later one.
 | **U-7** | Optional, user layer: ship a `level` property in `occ-property-methods.el` and `occ-skeleton.txt` as the worked example of U7. | user file, `occ-skeleton.txt` | A user can copy it; the engine needs no change. |
 | **U-8** | Documentation: the two policies and the invariant stated in `doc/occ-design.org`. | `doc/occ-design.org` | Canonical design doc agrees with this file. |
 | **U-9** | Make direction explicit instead of implicit. Either plumb a `filter-dir` keyword through `occ-obj-combined-dyn-filter` → `occ-obj-select` → `occ-obj-helm-build-collection-source`, or keep the bare-head convention and signal an error when a spec has no direction element. | `occ-filter-base.el:327-386`; `occ-select.el:74-200`; `occ-helm-method.el:425-451` | Direction can no longer default silently to `t`, and both policies state theirs in one visible place. |
+| **U-11** | Give `:non-negative` its true boundary: pivot `0` with `>=` instead of pivot `-1` with `>`, so the inverted direction keeps `rank <= 0` (Rule 3). | `occ-filter-config.el:77-86` | `dir = t` keeps the same set as today; `dir = nil` keeps `rank <= 0`; no rank falls into both or neither except at the boundary, deliberately. |
 | **U-10** | Decide the editor's collection scope: `occ-collections-default` (default + unnamed) as today, or `occ-collections-all` as the clock-in list uses. | `occ-property-editor.el:453-454`; `occ-clock.el:288-289` | If a task in a non-default collection must be editable, the call site changes; otherwise the limitation is documented and can stop surprising anyone. |
 
-U-1 through U-5 are core defects (G21). U-6 and U-9 are design decisions about
-direction, and U-10 is a scope decision. U-7 is user layer (G22). U-8 keeps the
+U-1 through U-5 and U-11 are core defects (G21). U-6 and U-9 are design
+decisions about direction — U-9 is **decided in principle and deferred**: the
+author calls the bare non-keyword element "ugly and confusing" and wants a
+declarative form (Q16); U-10 is a scope decision. U-7 is user layer (G22). U-8 keeps the
 canonical doc in sync (`AGENTS.md` requires it).
 
 ---
@@ -464,6 +498,7 @@ Observable, checkable behaviour. Each maps to a requirement.
 | A7 | The clock-in list | behaviour is unchanged from today | U1 |
 | A8 | Two tasks with different nil-ctx ranks, editor list open | the **displayed** set changes when `M-<up>` / `M-<down>` move the pivot — proving the display filter is not the tautology of D5 | U3, U4 |
 | A9 | A spec with no direction element | the policy is rejected loudly, or its direction is stated explicitly; it never silently becomes `t` | U6, U9 |
+| A11 | `:non-negative` in both directions | `dir = t` and `dir = nil` keep `rank >= 0` and `rank <= 0` respectively; no rank is dropped by both | U11 |
 | A10 | A task with rank 0 under nil ctx, and another task ranked above 0 | the rank-0 task is absent from the list; with every rank at 0, the list is not empty | U4, §5.1 |
 
 ---
@@ -496,6 +531,7 @@ Spacemacs' `core-keybindings`.
 | U6 `dir` permanent | §3.6, §5.3 | U-9 | A2, A9 |
 | Direction as explicit data | §2.2, §3.4 | U-9 | A9 |
 | Rank-0 policy | §5.1, §2.3 | U-4, U-6 | A10 |
+| Gate inversion is a true mirror | §2.3 (Rule 3) | U-11 | A11 |
 | U7 rank is user policy | §3.3 | U-7 | — |
 | Degrade when empty | §3.1 | none (already true) | A5 |
 | Editor scope | §2 (D8) | U-10 | — |

@@ -14,6 +14,23 @@ entries diff against.
 
 ### Added
 
+- **D11 + Rule 3, `UNMATCHED_SELECTOR.md` §2.3**: `:non-negative` encodes
+  "rank >= 0" as "rank > -1", so inverting it keeps `rank <= -2`, not `rank <= 0`.
+  The two directions are therefore not mirrors: `-1` is dropped by both and the
+  band `-1…0` is only half-covered. Rule 3 states the fix — **the pivot must be
+  the boundary value and the comparison must carry the inclusivity** — with the
+  corrected definition (`points (list 0)`, `compare >=`) and the safety note that
+  the `t` direction keeps the identical set, so the clock-in list cannot change.
+- New work item **U-11** and goal **OG-30** (gate inversion is a true mirror);
+  acceptance criterion **A11**; traceability row. G21 extended with (i).
+- **Q16** in `PROJECT_UNDERSTANDING.md` §7: the bare non-keyword direction element
+  is rejected as a design ("ugly and confusing"); a declarative form is required.
+  Decided in principle, implementation deferred, with the author annotating
+  `occ-filter-config.el` and `occ-filter-base.el` in the meantime. This turns U-9
+  from "open question" into "deferred decision".
+
+### Added
+
 - **Diagnosis of the unmatched selector**, in `UNMATCHED_SELECTOR.md` §2: the
   cause chain (five links, ending at the tautology), a verdict on the
   `filter-dir` hypothesis, the two rules a policy must obey, and the fix order

@@ -725,6 +725,7 @@ Settled (author):
 | Q13 | Which shape should the lattice take? | **Deferred** — recorded as a future requirement to decide and implement, not settled now (G23). |
 | Q14 | Unify `dir` and `filter-dir`? | No. Deliberate convention: `dir` inside small functions, `filter-dir` at larger scope; each function is internally consistent (§4.3). |
 | Q15 | Does the example's `level` property ship in the file or in `occ-skeleton.txt`? | Both — the skeleton as the copy-paste template, the shipped file as a worked example. |
+| Q16 | Is a bare non-keyword element in a filter spec an acceptable way to express the direction? | **No — it is ugly and confusing; direction must become declarative.** Decided in principle, implementation deferred; annotated in `occ-filter-config.el` and `occ-filter-base.el` by the author. Work item U-9 in `UNMATCHED_SELECTOR.md` §4. |
 
 Still open:
 
