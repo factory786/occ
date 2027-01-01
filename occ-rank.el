@@ -372,8 +372,8 @@ table."
                                           ctx
                                           (occ-obj-inheritable (occ-obj-properties-to-calculate-rank tsk
                                                                                                      ctx)))))
-        (setf (occ-obj-rank-inheritable rt) rank))
-      (occ-obj-rank-inheritable rt))))
+        (setf (occ-obj-rank-inheritable rt) rank)))
+    (occ-obj-rank-inheritable rt)))
 (cl-defmethod occ-obj-rank-nonheritable-with ((tsk occ-obj-tsk)
                                               ctx)
   "Nonheritable rank method on occ-obj-tsk objects.
