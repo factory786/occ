@@ -154,14 +154,14 @@ find-file the currfile value of TSK selected by VDIRECTOR."
          (file (occ-obj-pvalue tsk
                                prop
                                vdirector)))
-       (if file
-           (find-file file)
-         (occ-debug "occ-do-impl-checkout: %s value ruturned for prop %s" file prop))))
+    (if file
+        (find-file file)
+      (occ-debug "occ-do-impl-checkout: %s value ruturned for prop %s" file prop))))
 (cl-defmethod occ-obj-impl-inheritable-p ((prop (eql currfile)))
   "Impl-inheritable-p specialization for the currfile property:
 the rank propagates up to ancestor tasks."
   t)
-      ;;}}
+;;}}
 
 ;; Current File property of task:1 ends here
 
@@ -199,8 +199,8 @@ PROP-VALUE by directory containment."
   "Return occ compatible value of property PROPERTY from OCC-CTX OBJ."
   (ignore prop)
   (let ((file (occ-ctx-file ctx)))
-      (when file
-        (directory-file-name (dirname-of-file file)))))
+    (when file
+      (directory-file-name (dirname-of-file file)))))
 (cl-defmethod occ-obj-impl-list-p ((mrk marker)
                                    (prop (eql root)))
   "Impl-list-p specialization for the root property: returns t so
@@ -247,7 +247,7 @@ find-file the root directory value of TSK selected by VDIRECTOR."
   "Impl-inheritable-p specialization for the root property: the
 rank propagates up to ancestor tasks."
   t)
-      ;;}}
+;;}}
 
 ;; Root dir property of task:1 ends here
 
@@ -296,7 +296,7 @@ matches PROP-VALUE when vc root and branch name both match."
               (branch (magit-get-current-branch)))
           ;; (occ-message "occ-obj-impl-get: branch = %s" branch)
           (when (and vc-root branch)
-              (concat vc-root "::" branch)))))))
+            (concat vc-root "::" branch)))))))
 (cl-defmethod occ-obj-impl-get ((user occ-user-agent)
                                 (prop (eql git-branch))
                                 (obj occ-obj-ctx-tsk))
@@ -366,7 +366,7 @@ VDIRECTOR."
       representation."
   (format "%s" value))
 (cl-defmethod occ-obj-impl-from-org ((prop (eql git-branch)
-                                     value))
+                                           value))
   "Return the Actual Object representation for property
       GIT-BRANCH, Method convert value VALUE of property PROPERTY from
       org string to occ representation."
@@ -591,8 +591,8 @@ occ-error)."
   (let ((prop-string (symbol-name prop)))
     (ignore prop-string)
     (if (occ-obj-list-p obj prop
-            (occ-error "Implement it.")
-          (occ-error "Implement it.")))))
+                        (occ-error "Implement it.")
+                        (occ-error "Implement it.")))))
 
 
 (cl-defmethod occ-obj-valid-p ((operation (eql increment))
@@ -644,12 +644,12 @@ rank propagates up to ancestor tasks."
   "Predicate funtion to check if ctx matches to tsk's file attribute."
   (ignore prop)
   (let* ((key (occ-obj-get-property tsk 'KEY)))
-      (if key
-          (let ((nkey (string-to-number key)))
-            (if (> nkey (occ-rank-percentage 100))
-                (occ-rank-percentage 100)
-              nkey))
-        (occ-rank-percentage 0))))
+    (if key
+        (let ((nkey (string-to-number key)))
+          (if (> nkey (occ-rank-percentage 100))
+              (occ-rank-percentage 100)
+            nkey))
+      (occ-rank-percentage 0))))
 
 (cl-defmethod occ-obj-impl-inheritable-p ((prop (eql key)))
   "Impl-inheritable-p specialization for the key property: the
@@ -732,7 +732,7 @@ rank does not propagate to ancestor tasks."
             (eql todo-type 'done)
             (string= deadline "HOLD"))
         (occ-rank-percentage 100)
-        (occ-rank-percentage 0))))
+      (occ-rank-percentage 0))))
 
 (cl-defmethod occ-obj-impl-inheritable-p ((prop (eql deadline)))
   "Impl-inheritable-p specialization for the deadline property:
@@ -757,7 +757,7 @@ the rank propagates up to ancestor tasks."
             (eql todo-type 'done)
             (string= scheduled "HOLD"))
         (occ-rank-percentage 100)
-        (occ-rank-percentage 0))))
+      (occ-rank-percentage 0))))
 
 (cl-defmethod occ-obj-impl-inheritable-p ((prop (eql scheduled)))
   "Impl-inheritable-p specialization for the scheduled property:
@@ -765,6 +765,45 @@ the rank propagates up to ancestor tasks."
   t)
 
 ;; SCHEDULED property of task:1 ends here
+
+
+
+;; SUBTREE-LEVEL property of task
+;; [[file:occ-property-methods.org::*SCHEDULED property of task][SCHEDULED property of task:1]]
+(cl-defmethod occ-obj-impl-rank ((tsk  occ-obj-tsk)
+                                 (ctx  null)
+                                 (prop (eql subtree-level)))
+  "Predicate funtion to check if ctx matches to tsk's scheduled attribute."
+  (ignore prop)
+  (* (occ-rank-percentage 1)
+     (occ-obj-get-property tsk prop)))
+
+(cl-defmethod occ-obj-impl-inheritable-p ((prop (eql subtree-level)))
+  "Impl-inheritable-p specialization for the scheduled property:
+the rank propagates up to ancestor tasks."
+  nil)
+
+;; SUBTREE-LEVEL property of task:1 ends here
+
+
+;; LEAF property of task
+(cl-defmethod occ-obj-impl-rank ((tsk  occ-obj-tsk)
+                                 (ctx  null)
+                                 (prop (eql leaf)))
+  "Predicate funtion to check if ctx matches to tsk's scheduled attribute."
+  (ignore prop)
+  (* (occ-rank-percentage 1)
+     (if (occ-obj-get-property tsk 'subtree)
+         0
+       1)))
+
+(cl-defmethod occ-obj-impl-inheritable-p ((prop (eql leaf)))
+  "Impl-inheritable-p specialization for the scheduled property:
+the rank propagates up to ancestor tasks."
+  t)
+
+;; LEAF property of task:1 ends here
+
 
 
 ;; _template1_ property of task
@@ -876,4 +915,3 @@ _TEMPLATE_ if CALLABLE (helm method) should be generated."
 ;; [[file:occ-property-methods.org::*File Ends Here][File Ends Here:1]]
 ;;; occ-property-methods.el ends here
 ;; File Ends Here:1 ends here
-

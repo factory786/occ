@@ -74,15 +74,15 @@ Optional DEPTH, LIMIT, RANK and LEVEL configure a new collection."
         (limit (or limit 0))
         (rank  (or rank 0))
         (level (or level :optional)))
-   (unless (alist-get key *occ-collector*)
-     (setf (alist-get key *occ-collector*) (occ-obj-build-collection desc
-                                                                     key
-                                                                     spec
-                                                                     files
-                                                                     depth
-                                                                     limit
-                                                                     rank
-                                                                     level))))
+    (unless (alist-get key *occ-collector*)
+      (setf (alist-get key *occ-collector*) (occ-obj-build-collection desc
+                                                                      key
+                                                                      spec
+                                                                      files
+                                                                      depth
+                                                                      limit
+                                                                      rank
+                                                                      level))))
   (alist-get key *occ-collector*))
 (defun occ-collector-remove (key)
   "Remove the collection registered under KEY."
@@ -255,6 +255,8 @@ Optional DEPTH, LIMIT, RANK and LEVEL configure the collection."
   (occ-do-add-ineq 'currfile  "nil > status")
   (occ-do-add-ineq 'timebeing  "nil > currfile")
   (occ-do-add-ineq 'current-clock  "nil > timebeing")
+  (occ-do-add-ineq 'subtree-level "nil > 10")
+  (occ-do-add-ineq 'leaf          "nil > 10")
   (occ-do-add-ineq 'git-branch  "this > root")
   (occ-do-set-prop-priorities))
 
@@ -366,15 +368,15 @@ Optional DEPTH, LIMIT, RANK and LEVEL configure the collection."
   (unless occ-dev-dir
     (occ-error "occ-dev-dir is NIL"))
   (progn
-     (cl-delete (expand-file-name occ-dev-dir library) load-path)
-     (let ((libpath (expand-file-name (concat library ".el")
-                                      occ-dev-dir)))
-       (if (file-exists-p libpath)
-           (prog1
-               occ-dev-dir
-             (cl-pushnew occ-dev-dir load-path))
-         (file-name-directory (or (locate-library library)
-                                  ""))))))
+    (cl-delete (expand-file-name occ-dev-dir library) load-path)
+    (let ((libpath (expand-file-name (concat library ".el")
+                                     occ-dev-dir)))
+      (if (file-exists-p libpath)
+          (prog1
+              occ-dev-dir
+            (cl-pushnew occ-dev-dir load-path))
+        (file-name-directory (or (locate-library library)
+                                 ""))))))
 
 (defun occ-get-version (here full message)
   "Show the Occ version.
@@ -416,7 +418,7 @@ FULL is given."
    (list (read-directory-name "occ src dir: " nil nil t)))
   (let ((dirpath (or dirpath
                      (read-directory-name "occ src dir: " nil nil t))))
-   (setq occ-dev-dir dirpath)))
+    (setq occ-dev-dir dirpath)))
 
 ;;;###autoload
 (defun occ-add-deps-libs (pkg)
@@ -442,9 +444,9 @@ FULL is given."
       (let ((efile (expand-file-name ef pkg-dir)))
         (unless (string-match "pkg.el$" efile)
           (occ-debug "trying to load %s %s %s"
-                       pkg-str
-                       ef
-                       efile)
+                     pkg-str
+                     ef
+                     efile)
           (or (and (occ-load-noerror-mustsuffix efile)
                    't)
               pkg-str))))))
@@ -478,7 +480,7 @@ With prefix arg UNCOMPILED, load the uncompiled versions."
                                                                            nil))
                                                                      feats)))
                                        'string-lessp)
-                          (list "occ-version" "occ")))
+                                 (list "occ-version" "occ")))
          (load-suffixes  (when (boundp 'load-suffixes) load-suffixes))
          (load-suffixes  (if uncompiled (reverse load-suffixes) load-suffixes))
          (load-uncore    nil)
@@ -492,7 +494,7 @@ With prefix arg UNCOMPILED, load the uncompiled versions."
     (occ-debug "working on %s" lfeat)
     (let ((load-missed-1 (mapcar #'occ-load-pkg
                                  lfeat)))
-     (setq load-misses (delq 't load-missed-1)))
+      (setq load-misses (delq 't load-missed-1)))
     (occ-debug "starting")
     (when load-uncore
       (occ-debug "The following feature%s found in load-path, please check if that's correct:\n%s"
@@ -500,8 +502,8 @@ With prefix arg UNCOMPILED, load the uncompiled versions."
                  load-uncore))
     (if load-misses
         (occ-debug "Some error occurred while reloading Org feature%s\n%s\nPlease check *Messages*!\n%s"
-                     (if (> (length load-misses) 1) "s" "")
-                     load-misses (occ-version nil 'full))
+                   (if (> (length load-misses) 1) "s" "")
+                   load-misses (occ-version nil 'full))
       (occ-debug "Successfully reloaded Org\n%s" (occ-version nil 'full)))))
 
 (when nil
