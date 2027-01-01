@@ -367,13 +367,13 @@ via occ-obj-calculate-rank and cached in the per-task rank
 table."
   (let ((rt (occ-obj-ranktbl-with tsk
                                   ctx)))
-   (unless (occ-obj-rank-inheritable rt)
-     (let ((rank (occ-obj-calculate-rank tsk
-                                         ctx
-                                         (occ-obj-inheritable (occ-obj-properties-to-calculate-rank tsk
-                                                                                                    ctx)))))
-       (setf (occ-obj-rank-inheritable rt) rank)))
-   (occ-obj-rank-inheritable rt)))
+    (unless (occ-obj-rank-inheritable rt)
+      (let ((rank (occ-obj-calculate-rank tsk
+                                          ctx
+                                          (occ-obj-inheritable (occ-obj-properties-to-calculate-rank tsk
+                                                                                                     ctx)))))
+        (setf (occ-obj-rank-inheritable rt) rank))
+      (occ-obj-rank-inheritable rt))))
 (cl-defmethod occ-obj-rank-nonheritable-with ((tsk occ-obj-tsk)
                                               ctx)
   "Nonheritable rank method on occ-obj-tsk objects.
@@ -383,13 +383,13 @@ computed via occ-obj-calculate-rank and cached in the per-task
 rank table."
   (let ((rt (occ-obj-ranktbl-with tsk
                                   ctx)))
-   (unless (occ-obj-rank-nonheritable rt)
-     (let ((rank (occ-obj-calculate-rank tsk
-                                         ctx
-                                         (occ-obj-nonheritable (occ-obj-properties-to-calculate-rank tsk
-                                                                                                     ctx)))))
-       (setf (occ-obj-rank-nonheritable rt) rank)))
-   (occ-obj-rank-nonheritable rt)))
+    (unless (occ-obj-rank-nonheritable rt)
+      (let ((rank (occ-obj-calculate-rank tsk
+                                          ctx
+                                          (occ-obj-nonheritable (occ-obj-properties-to-calculate-rank tsk
+                                                                                                      ctx)))))
+        (setf (occ-obj-rank-nonheritable rt) rank)))
+    (occ-obj-rank-nonheritable rt)))
 (cl-defmethod occ-obj-rank-max-decendent-with ((tsk occ-obj-tsk)
                                                (ctx occ-obj-ctx))
   "Subtree maximum rank method on occ-obj-tsk objects.
@@ -397,6 +397,23 @@ Return the maximum of the total rank of TSK and the subtree
 maximum ranks of its descendants for CTX; the value is the
 default display rank and is cached in the per-task rank
 table."
+  (let ((rt (occ-obj-ranktbl-with tsk
+                                  ctx)))
+    (unless (occ-obj-rank-max-decendent rt)
+      (setf (occ-obj-rank-max-decendent rt)
+            (apply #'max
+                   (occ-obj-rank-with tsk ctx)
+                   (mapcar #'(lambda (xtsk) (occ-obj-rank-max-decendent-with xtsk ctx))
+                           (occ-tree-tsk-subtree tsk)))))
+    (occ-assert (occ-obj-rank-max-decendent rt))
+    (occ-obj-rank-max-decendent rt)))
+(cl-defmethod occ-obj-rank-max-decendent-with ((tsk occ-obj-tsk) ;; suggested by OH
+                                               (ctx null))
+  "Subtree maximum rank method on occ-obj-tsk objects with a null CTX.
+Return the maximum of the nil-context total rank of TSK and the
+nil-context subtree maxima of its descendants; the value is the
+display rank of the property editor and is cached in the task's
+own rank table."
   (let ((rt (occ-obj-ranktbl-with tsk
                                   ctx)))
     (unless (occ-obj-rank-max-decendent rt)
@@ -567,12 +584,24 @@ Return the nonheritable rank of the task and context stored in
 OBJ via occ-obj-rank-nonheritable-with."
   (occ-obj-rank-nonheritable-with (occ-obj-tsk obj)
                                   (occ-obj-ctx obj)))
-(cl-defmethod occ-obj-rank-max-decendent ((obj occ-obj-tsk))
+(cl-defmethod occ-obj-rank-max-decendent ((obj occ-obj-tsk)) ;; suggested by OH
   "Subtree maximum rank method on occ-obj-tsk objects.
 Return the subtree maximum rank of the task and context stored
 in OBJ via occ-obj-rank-max-decendent-with."
   (occ-obj-rank-max-decendent-with (occ-obj-tsk obj)
                                    (occ-obj-ctx obj)))
+(cl-defmethod occ-obj-rank-max-decendent ((obj occ-ctxual-tsk)) ;; suggested by OH
+  "Subtree maximum rank method on occ-ctxual-tsk objects.
+Return the subtree maximum of the task and the live context stored
+in OBJ via occ-obj-rank-max-decendent-with."
+  (occ-obj-rank-max-decendent-with (occ-obj-tsk obj)
+                                   (occ-obj-ctx obj)))
+(cl-defmethod occ-obj-rank-max-decendent ((obj occ-ctsk))
+  "Subtree maximum rank method on occ-ctsk objects.
+Return the subtree maximum of the task stored in OBJ with a null
+context via occ-obj-rank-max-decendent-with."
+  (occ-obj-rank-max-decendent-with (occ-obj-tsk obj)
+                                   nil))
 (cl-defmethod occ-obj-rank-acquired ((obj occ-obj-tsk))
   "Acquired rank method on occ-obj-tsk objects.
 Return the acquired rank of the task and context stored in OBJ
@@ -720,7 +749,7 @@ OBJ."
          (rankslist (mapcar #'occ-obj-rank
                             objs))
          (avgrank   (occ-calculate-average rankslist)))
-       avgrank))
+    avgrank))
 
 (cl-defmethod occ-obj-calculate-varirank ((obj occ-collection))
   "Variance rank method on occ-collection objects.
@@ -730,7 +759,7 @@ OBJ."
          (rankslist (mapcar #'occ-obj-rank
                             objs))
          (varirank  (occ-calculate-variance rankslist)))
-      varirank))
+    varirank))
 
 
 ;; (occ-obj-avgrank (occ-default-collection))
