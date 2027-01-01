@@ -76,7 +76,7 @@
 Keys may be plain keywords or conses whose car is the keyword."
   (mapcan #'(lambda (key)
               (let ((fkey (or (car-safe key)
-                              key)))
+                             key)))
                 (cl-remove-if-not #'(lambda (filter)
                                       (eq fkey
                                           (occ-static-filter-keyword filter)))
@@ -263,11 +263,11 @@ Ranks come from RANK-SELECT-FN and RANK-DISPLAY-FN and are compared
 against the pivot with COMPARE-FN in FILTER-DIR order."
   (occ-debug "occ-obj-static-to-dyn-filter in %s 1" (occ-obj-name static-filter))
   (let ((rank-display-fn  (or (occ-static-filter-rank-display-fn static-filter)
-                              rank-display-fn
-                              #'occ-obj-rank-max-decendent))
+                             rank-display-fn
+                             #'occ-obj-rank-max-decendent))
         (rank-select-fn   (or (occ-static-filter-rank-select-fn  static-filter)
-                              rank-select-fn
-                              #'occ-obj-rank))
+                             rank-select-fn
+                             #'occ-obj-rank))
         (points-fn        (occ-static-filter-points-gen-fn    static-filter))
         (default-pivot-fn (occ-static-filter-default-pivot-fn static-filter))
         (compare-fn       (occ-static-filter-compare-fn       static-filter))
@@ -292,7 +292,8 @@ against the pivot with COMPARE-FN in FILTER-DIR order."
                                                                           :rank rank-select-fn))
                                              (setf default-pivot (funcall default-pivot-fn obj
                                                                           points))
-                                             (setf pivot         default-pivot))))
+                                             (setf pivot         default-pivot)
+                                             (occ-message "init: Current pivot: %d/%s" pivot points))))
       (funcall init-closure-fn)
       (occ-obj-build-dyn-filter (occ-obj-name static-filter)
                                 :init-closure-fn      init-closure-fn
@@ -311,14 +312,18 @@ against the pivot with COMPARE-FN in FILTER-DIR order."
                                                                                                                        filter-dir)))
                                                                                       sequence)))
                                 :selectable-filter-closure-fn selectable-filter-closure-fn
+                                :points-closure-fn #'(lambda (&optional new) (when new (setf points new)) points)
+                                :pivot-closure-fn  #'(lambda (&optional new) (when new (setf pivot new)) pivot)
                                 :increment-closure-fn #'(lambda ()
                                                           (setf pivot (occ-obj-filter-incrementor pivot
                                                                                                   (length points)
-                                                                                                  filter-dir)))
+                                                                                                  filter-dir))
+                                                          (occ-message "inc: Current pivot: %d/%s" pivot points))
                                 :decrement-closure-fn #'(lambda ()
                                                           (setf pivot (occ-obj-filter-decrementor pivot
                                                                                                   (length points)
-                                                                                                  filter-dir)))
+                                                                                                  filter-dir))
+                                                          (occ-message "dec: Current pivot: %d/%s" pivot points))
                                 :reset-closure-fn     #'(lambda ()
                                                           (setf pivot default-pivot))
                                 :prev                 prev))))
@@ -342,13 +347,13 @@ outermost occ-obj-dyn-filter or nil when no spec remains."
   ;; (occ-message "len(static-filter-methods) = %d" (length static-filter-methods))
   (let ((static-filterkw-rank (cl-first static-filter-methods)))
     (if (or (consp static-filterkw-rank)
-            (keywordp static-filterkw-rank))
+           (keywordp static-filterkw-rank))
         (let ((static-filter        (occ-obj-static-filter-get (or (car-safe static-filterkw-rank)
-                                                                   static-filterkw-rank)))
+                                                                  static-filterkw-rank)))
               (rank-select-fn       (if (consp static-filterkw-rank)
                                         (nth 1 static-filterkw-rank)
                                       (or rank-select-fn
-                                          #'occ-obj-rank))))
+                                         #'occ-obj-rank))))
           (occ-assert static-filter)
           (occ-debug "occ-obj-build-dyn-filters-recursive in")
           (let* ((prev (if (cdr static-filter-methods)
@@ -432,10 +437,12 @@ when no dynamic filter could be built."
                                                                        (occ-obj-dyn-filter-seq curr-dyn-filter))
                                              :display-filter-closure-fn #'(lambda () (occ-obj-dyn-filter-display-filter    curr-dyn-filter))
                                              :selectable-filter-closure-fn #'(lambda () (occ-obj-dyn-filter-selectable-filter    curr-dyn-filter))
+                                             :points-closure-fn #'(lambda () (funcall (occ-obj-dyn-filter-points-closure-fn curr-dyn-filter)))
+                                             :pivot-closure-fn  #'(lambda () (funcall (occ-obj-dyn-filter-pivot-closure-fn curr-dyn-filter)))
                                              :increment-closure-fn #'(lambda () (occ-obj-dyn-filter-increment curr-dyn-filter))
                                              :decrement-closure-fn #'(lambda () (occ-obj-dyn-filter-decrement curr-dyn-filter))
                                              :reset-closure-fn     #'(lambda () (occ-obj-dyn-filter-reset     curr-dyn-filter))))
       (occ-error "No filter to build combined dynamic filter."))))
-    
+
 
 ;;; occ-filter-base.el ends here

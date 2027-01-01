@@ -276,6 +276,22 @@ level optional."
                            :level :optional)))
 
 
+
+(defun occ-helm-pivot-label (combined)
+  "Return a short pivot label for the current filter of COMBINED."
+  (let* (;; (curr   (funcall (occ-combined-dyn-filter-curr-closure-fn combined)))
+         ;; (points (and (occ-obj-dyn-filter-points-closure-fn curr)
+         ;;              (funcall (occ-obj-dyn-filter-points-closure-fn curr))))
+         ;; (pivot  (funcall (occ-obj-dyn-filter-pivot-closure-fn curr)))
+         (curr-filter-name (occ-obj-curr-filter-name combined))
+         (points (occ-obj-points combined))
+         (pivot  (occ-obj-pivot combined)))
+    (if (and points (nth pivot points))
+        (format "%s p=%s/%s→%s"
+                curr-filter-name ;; (occ-obj-name curr)
+                pivot (1- (length points)) (nth pivot points))
+      (format "%s p=?" curr-filter-name)))) ;; (occ-obj-name curr)
+
 (fmakunbound 'occ-helm-build-collection-source-prompt)
 
 (cl-defmethod occ-helm-build-collection-source-prompt ((obj        occ-ctx)
@@ -284,7 +300,8 @@ level optional."
                                                        unfiltered-count
                                                        filtered-count
                                                        &key
-                                                       prompt)
+                                                       prompt
+                                                       dyn-filter)
   "Build the helm source prompt for the occ-ctx OBJ specialization.
 When PROMPT is a cons whose car is :overrride use that override
 prompt verbatim. Otherwise compose OBJ-CLASS-NAME and the
@@ -292,9 +309,9 @@ UNFILTERED-COUNT and FILTERED-COUNT numbers with the collection
 description into the standard select matching prompt."
   (ignore obj)
   (let ((override        (and prompt
-                              (consp prompt)
-                              (eq :overrride
-                                  (cl-first prompt))))
+                            (consp prompt)
+                            (eq :overrride
+                                (cl-first prompt))))
         (prompt          (when (consp prompt)
                            (if (consp (cl-rest prompt))
                                (nth 1 prompt)
@@ -302,15 +319,16 @@ description into the standard select matching prompt."
         (collection-name (occ-obj-collection-name collection))
         (collection-desc (occ-obj-collection-desc collection)))
     (if (and override
-             prompt)
+           prompt)
         prompt
       (format "Select matching %s(%d/%d) [%s]%s"
               obj-class-name
               unfiltered-count
               filtered-count
               (or collection-desc
-                  collection-name)
-              (format " %s" (or prompt ""))))))
+                 collection-name)
+              (format " %s" (or prompt ""))
+              (if dyn-filter (format " %s" (occ-helm-pivot-label dyn-filter)) "")))))
 
 
 (cl-defmethod occ-obj-build-helm-map ((combined-dyn-filter occ-combined-dyn-filter))
@@ -375,7 +393,8 @@ remain."
                                                                              (symbol-name (occ-cl-inst-classname (cl-first candidates-unfiltered)))
                                                                              unfiltered-count
                                                                              filtered-count
-                                                                             :prompt prompt))
+                                                                             :prompt prompt
+                                                                             :dyn-filter combined-dyn-filter))
               (gen-candidate-lambda (occ-obj-dyn-filter-display-filter-closure-fn combined-dyn-filter))
               (h-map            (occ-obj-build-helm-map combined-dyn-filter)))
           ;; (helm-get-current-source)
@@ -386,6 +405,9 @@ remain."
             (helm-make-source source-name 'occ-helm-source-sync ;; 'helm-source-sync
               :candidates                     gen-candidate-lambda
               ;; :header-name
+              :header-name (lambda (_name) (occ-helm-pivot-label combined-dyn-filter))
+              ;; or, if your helm version ignores functions there:
+              :mode-line   (lambda () (occ-helm-pivot-label combined-dyn-filter))
               :keymap                         h-map
               :action                         helm-actions
               :persistent-action              helm-actions
@@ -485,7 +507,7 @@ Each dummy source runs one of the occ-do-fast-create-child and
 occ-do-create-anonymous-child actions."
   (list (occ-obj-helm-build-dummy-source "Create fast child task may use template" #'occ-do-fast-create-child)
         (occ-obj-helm-build-dummy-source "Create Anonymous task"                   #'occ-do-create-anonymous-child)))
-        ;; (occ-obj-helm-build-dummy-source "Create Anonymous (fast as unnamed)"      #'occ-do-fast-create-anonymous-child)
+;; (occ-obj-helm-build-dummy-source "Create Anonymous (fast as unnamed)"      #'occ-do-fast-create-anonymous-child)
 
 (defun occ-helm-build-extra-actions-tsk-source ()
   "Build the optional source holding extra anonymous task actions.

@@ -183,7 +183,7 @@ MAX-DECENDENT is the maximum rank over the subtree."
   inheritable
   nonheritable
   max-decendent)
-  ;; acquired
+;; acquired
 
 
 ;; NOTE: Remember when adding new attributes, nned to destroy existing object, else it will cause miss-match.
@@ -217,10 +217,10 @@ MAX-DECENDENT is the maximum rank over the subtree."
   descendant-weight
   plist
   (ranktbl (occ-make-ranktbl)))
-  ;; rank-inheritable
-  ;; rank-nonheritable
-  ;; rank-acquired
-  ;; plist
+;; rank-inheritable
+;; rank-nonheritable
+;; rank-acquired
+;; plist
 
 
 (cl-defstruct (occ-tree-tsk (:include occ-tsk))
@@ -248,9 +248,9 @@ MAX-DECENDENT is the maximum rank over the subtree."
 This is the form used by ranking and selection; plain occ-ctsk
 avoids computing ranks.")
 
-  ;; rank-inheritable
-  ;; rank-nonheritable
-  ;; rank-acquired
+;; rank-inheritable
+;; rank-nonheritable
+;; rank-acquired
 
 
 ;; TODO: need to add ability to be proxy object
@@ -291,8 +291,8 @@ avoids computing ranks.")
   seq-closure-fn
   display-filter-closure-fn
   selectable-filter-closure-fn
-  ;; points-closure-fn
-  ;; pivot
+  points-closure-fn
+  pivot-closure-fn
   increment-closure-fn
   decrement-closure-fn
   reset-closure-fn)
