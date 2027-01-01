@@ -1246,9 +1246,17 @@ Rebuilds when the cache is empty or FORCE is non-nil."
   "Return the pivot of the dynamic filter OBJ."
   (funcall (occ-obj-dyn-filter-pivot-closure-fn obj)))
 
+;; (cl-defmethod occ-obj-pivot ((obj occ-combined-dyn-filter))
+;;   "Return the pivot of the dynamic filter OBJ."
+;;   (funcall (occ-combined-dyn-filter-pivot-closure-fn obj)))
+
 (cl-defmethod occ-obj-points ((obj occ-obj-dyn-filter))
   "Return the pivot of the dynamic filter OBJ."
   (funcall (occ-obj-dyn-filter-points-closure-fn obj)))
+
+;; (cl-defmethod occ-obj-points ((obj occ-combined-dyn-filter))
+;;   "Return the pivot of the dynamic filter OBJ."
+;;   (funcall (occ-combined-dyn-filter-points-closure-fn obj)))
 
 (cl-defmethod occ-obj-curr-filter-name ((obj occ-combined-dyn-filter))
   "Return the pivot of the dynamic filter OBJ."
