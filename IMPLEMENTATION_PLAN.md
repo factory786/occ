@@ -59,7 +59,7 @@ Ordered by how much they block other work.
 | G18 | **Org version drift, and it bites.** `occ-pkg.el` declares org `9.6.9`; Emacs 30.1 ships `9.7.11`. The reflection test fails on this stack (G20). | `occ-pkg.el`, §4.5 |
 | G19 | **356 byte-compile warnings, 0 errors.** 276 are unused-argument/variable noise; the rest include two hard arity errors (`occ-util-plist-mapcar`, `org-entry-delete`), four duplicate function definitions, and 39 unknown-function / free-variable references. | §4.4 |
 | G20 | **The reflection test fails for a knowable reason.** `ert-occ-test-match-prop-method-args` calls `occ-obj-cl-method-sigs-matched-arg` with an `occ-ctx`, but only the `(args cons)` method is active; the `(ctx occ-ctx)` variant it needs is commented out directly below it. | `occ-prop-base.el:122`, `occ-obj-common.el:344-350` |
-| G21 | **Editor-list prioritisation is half-wired.** Core defects: (a) `rank-display-fn` defaults to `occ-obj-rank-max-decendent`, which on a `ctsk` uses the **stored live ctx** (`occ-rank.el:570-575`), giving 0 for unmatched tasks — so with `dir = nil` the display test `pivot >= 0` always passes and nothing is pruned; (b) no `(ctx null)` method for `occ-obj-rank-max-decendent-with` (`occ-rank.el:393`); (c) the editor spec is `(nil :incremental :identity)` with no `:positive` (`occ-filter-config.el:125`), unlike `occ-match-filters`; (d) `occ-list-filters` is defined three times, only the last effective. The nil-ctx *ranking* itself works: the list builds `occ-ctsk` and `occ-obj-rank` on a `ctsk` ranks with nil (`occ-rank.el:594-600`). Fix list: `PROJECT_UNDERSTANDING.md` §5.7 and `UNMATCHED_SELECTOR.md` §4 (work items U-1…U-6). | `occ-filter-config.el`, `occ-rank.el`, `occ-filter-base.el` |
+| G21 | **Editor-list prioritisation is half-wired.** Core defects: (a) `rank-display-fn` defaults to `occ-obj-rank-max-decendent`, which on a `ctsk` uses the **stored live ctx** (`occ-rank.el:570-575`), giving 0 for unmatched tasks — so with `dir = nil` the display test `pivot >= 0` always passes and nothing is pruned; (b) no `(ctx null)` method for `occ-obj-rank-max-decendent-with` (`occ-rank.el:393`); (c) the editor spec is `(nil :incremental :identity)` with no `:positive` (`occ-filter-config.el:125`), unlike `occ-match-filters`; (d) `occ-list-filters` is defined three times, only the last effective. The nil-ctx *ranking* itself works: the list builds `occ-ctsk` and `occ-obj-rank` on a `ctsk` ranks with nil (`occ-rank.el:594-600`). Four further defects found in the 2026-12-31 review: (e) the display test is a **tautology** under `dir = nil` — `(>= pivot 0)` is true for every non-negative pivot, so the list cannot respond to the threshold keys (D5); (f) the first element of a spec **owns the display closure**, so a gate filter there replaces pruning (D10) — the earlier target policy `(nil :positive :incremental :identity)` would have produced an empty list; (g) `dir` **flips gate filters**, so under `dir = nil` `:positive` keeps negatives and `:negative` keeps positives (§2.3) — the two requirements "opposite direction" and "no rank-0 tasks" are mutually exclusive; (h) the editor lists `occ-collections-default` while clock-in lists `occ-collections-all` (`occ-property-editor.el:453-454` vs `occ-clock.el:288-289`), so tasks outside the default collection can never be edited. Also: `:incremental` points are in tree order, unsorted (`occ-filter-config.el:57-61`), so the pivot does not sweep monotonically. Fix list: `UNMATCHED_SELECTOR.md` §2.4 (F1–F6) and §4 (U-1…U-10). | `occ-filter-config.el`, `occ-rank.el`, `occ-filter-base.el`, `occ-property-editor.el` |
 | G22 | **The user-file contract is undocumented, and the example under-demonstrates it.** `occ-property-methods.el` is the end user's implementation file — an initial example of the property protocol, meant to be replaced or extended — but neither its Commentary nor `doc/occ-property-methods.org` says so; both read as core. Decided (Q11): both must state it. Only 6 of 9 rank-capable properties demonstrate the `(ctx null)` rank case, and no property demonstrates a *level*-style rank policy, so the two patterns a user must copy are incompletely shown; a `level` property may be added as a worked example in **both** the shipped file and `occ-skeleton.txt` (Q10, Q15). | `occ-property-methods.el`, `doc/occ-property-methods.org` |
 | G23 | **(FUTURE REQUIREMENT — decide and implement later.) Core installs the priority lattice, which belongs to the user.** `occ-initialize` calls `occ-do-priority-initialize` (`occ.el:325`), which hard-codes the `occ-do-add-ineq` chain for seven sample properties (`occ.el:248-259`). That is the one place where core names concrete properties, and it contradicts the black-box rule. Decided (Q12): the lattice is user configuration; the shape is deferred (Q13). Options: — a user-defined `occ-do-priority-initialize` that core stops calling, a `defcustom` of ineq specs, or an example block in the user's property file. See `PROJECT_UNDERSTANDING.md` §1.5 and §7. | `occ.el:248-259`, `occ.el:325` |
 
@@ -157,6 +157,11 @@ Spacemacs is absent. Only worth doing if plain-Emacs use is a real target; it is
 a non-goal today.
 
 ### P9 — Unified dual-policy selector (R14/R15, G21)
+
+Diagnosis first: `UNMATCHED_SELECTOR.md` §2.1 gives the cause chain, §2.2 settles
+the `filter-dir` question (direction is already applied; it travels as a bare
+element in the spec, not as a keyword), §2.3 gives the two rules a policy must
+obey, and §2.4 gives the fix order F1–F6. The direction itself is decided in §5.3.
 
 Full requirement, design, acceptance criteria and traceability:
 **`UNMATCHED_SELECTOR.md`**. Summary of the ordered work:
@@ -364,7 +369,7 @@ Rules:
 |---|---|---|---|---|
 | **M0** | Documentation baseline | OG-1, OG-2, OG-3 | Survey docs exist, every `file:line` resolves, decisions carry stable `Q` IDs, the next requirement is specified | ✅ Complete |
 | **M1** | Loadable and verifiable | OG-4 … OG-8 | From a clean checkout: `cask install`, batch load, `cask build`, ert, and the object-consistency check all run reproducibly on a pinned Emacs/org, and CI enforces them | ⬜ Not started |
-| **M2** | Unified dual-policy selector | OG-9 … OG-14 | The editor list prunes by nil-context rank with the opposite direction; ancestors stay read-only; the clock-in list is unchanged; acceptance criteria A1–A7 hold | ⬜ Not started — **next** |
+| **M2** | Unified dual-policy selector | OG-9 … OG-14, OG-28, OG-29 | The editor list prunes by nil-context rank with the opposite direction; ancestors stay read-only; the clock-in list is unchanged; acceptance criteria A1–A7 hold | ⬜ Not started — **next** |
 | **M3** | Packaging correctness | OG-15 … OG-18 | The MELPA recipe installs and loads the package from a clean environment; versions and dependencies agree | ⬜ Not started |
 | **M4** | User layer and property protocol | OG-19, OG-20, OG-21 | The property file and its org doc declare themselves user code; the lattice is user configuration; a `level` example ships in the file and the skeleton | ⬜ Not started |
 | **M5** | Stub completion | OG-22 … OG-26 | Each named stub is implemented or stays signalling `occ-error` under the "not run ahead" rule | ⬜ Not started |
@@ -409,8 +414,10 @@ unknown-function warnings beyond recording them, and any feature work.
 
 Draws on phase **P9**, gap G21, requirement R15, spec `UNMATCHED_SELECTOR.md`.
 Ordered goals: OG-9 (single spec list), OG-10 (nil-context subtree max), OG-11
-(`ctsk` display rank), OG-12 (editor policy), OG-13 (read-only ancestors),
-OG-14 (`:positive` decision, needed before OG-12 is final). Exit evidence: the
+(`ctsk` display rank — the tautology fix, and the only one that makes pruning
+exist), OG-12 (editor policy), OG-13 (read-only ancestors), OG-14 (direction and
+rank-0 decision, needed before OG-12 is final), OG-28 (direction explicit),
+OG-29 (editor collection scope). Exit evidence: the
 headless tests of `UNMATCHED_SELECTOR.md` §7 plus a manual Spacemacs pass for
 A2/A3.
 

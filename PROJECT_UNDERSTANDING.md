@@ -615,9 +615,13 @@ degrading to the unnamed-task handler. **[WORKS]**
 ### 5.7 Implementation plan for this feature
 
 1. One definition of `occ-list-filters`; delete the dead twins (`:114`, `:120`).
-2. Give the editor spec the same shape as the clock-in spec but inverted:
-   `(nil :positive :incremental :identity)` — i.e. keep rank > 0, then pivot from
-   the bottom.
+2. Give the editor spec a threshold shape — `(t :incremental :identity)`, per
+   `UNMATCHED_SELECTOR.md` §3.5 — with the inversion carried by the *nil context*
+   rather than by `dir`. Two earlier versions of this plan were wrong, and are
+   recorded here so they are not retried: `(nil :incremental :identity)` cannot
+   prune, because the display test degenerates to `(>= pivot 0)`, and
+   `(nil :positive :incremental :identity)` cannot display, because a gate filter
+   in the head position replaces pruning with `0 > rank` (§5.8).
 3. Add `(ctx null)` methods for `occ-obj-rank-max-decendent-with` (subtree maximum
    over the nil-ctx rank) so the display half prunes by the same numbers the
    select half uses.
@@ -633,6 +637,40 @@ degrading to the unnamed-task handler. **[WORKS]**
    (§1.5). This is the answer to Q1 — a policy in a method, not a knob in the
    engine.
 6. Keep `dir`; document it as "which end of the rank distribution is kept".
+
+### 5.8 Review 2026-12-31: the direction hypothesis, tested
+
+The author proposed that `occ-obj-combined-dyn-filter` never forwards
+`filter-dir`, so the chain always runs with the default `t`.
+
+**Verdict: the gap is real, the diagnosis is not.** Direction travels as the
+leading bare element of the spec list (`occ-filter-config.el:125-131` →
+`occ-filter-base.el:369-374`), so `(nil …)` really does build the chain with
+`filter-dir = nil`; what is missing is a keyword at the call sites. And the
+symptom cannot be caused by the direction either way: with the display rank stuck
+at 0, `dir = t` gives `(>= 0 pivot)` — an empty list unless the pivot is 0 — while
+`dir = nil` gives `(>= pivot 0)`, always true. Both are decided by the rank, not
+by `dir`.
+
+Three facts this review added, none previously recorded:
+
+1. **A `ctsk` answers two contexts** (D6): the builder stores the live ctx
+   (`occ-obj-ctor.el:551-555`), `occ-obj-rank` ignores it and passes nil
+   (`occ-rank.el:594-600`), and `occ-obj-rank-max-decendent` reads it back
+   (`occ-rank.el:570-575`). The rank-scale invariant is broken at the object,
+   before any filter runs — which is why fixing the filter layer alone could not
+   have worked.
+2. **The head spec owns the display closure** (D10) and **`dir` flips gate
+   filters** (`UNMATCHED_SELECTOR.md` §2.3): under `dir = nil`, `:positive` keeps
+   negatives. So "opposite direction" and "exclude rank 0" are mutually
+   exclusive, and the target policy above had to change shape.
+3. **The editor lists a smaller collection than clock-in** (D8):
+   `occ-collections-default` (`occ-property-editor.el:453-454`) against
+   `occ-collections-all` (`occ-clock.el:288-289`). Independent of the filter work,
+   and it caps what the editor can ever show.
+
+Full analysis and fix order: `UNMATCHED_SELECTOR.md` §2.1–§2.4. The direction
+decision is §5.3 there, and it recommends `dir = t` for the editor.
 
 ---
 

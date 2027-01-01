@@ -55,12 +55,12 @@ _Last updated: 2026-12-31._
 |---|---|---:|---:|---:|---:|
 | 1. Documentation baseline | M0 | 3 | 0 | 0 | 0 |
 | 2. Loadability and verification | M1 | 0 | 0 | 5 | 0 |
-| 3. Unified dual-policy selector | M2 | 0 | 0 | 6 | 0 |
+| 3. Unified dual-policy selector | M2 | 0 | 0 | 8 | 0 |
 | 4. Packaging correctness | M3 | 0 | 0 | 4 | 0 |
 | 5. User layer and property protocol | M4 | 0 | 0 | 3 | 0 |
 | 6. Stub completion | M5 | 0 | 0 | 5 | 0 |
 | 7. Optional decoupling | M6 | 0 | 0 | 0 | 1 |
-| **Total** | | **3** | **0** | **23** | **1** |
+| **Total** | | **3** | **0** | **25** | **1** |
 
 ---
 
@@ -221,18 +221,23 @@ subtree maximum over nil-context ranks; equals the task's own rank for a leaf.
 ## OG-11 — `ctsk` display rank uses nil context ⬜ Not achieved
 
 **Acceptance criteria:** for a `ctsk` in an unmatched context, the display rank
-equals the nil-context subtree maximum, not 0 — restoring the select/display
-scale invariant.
+equals the nil-context subtree maximum, not 0 — so the display filter is provably
+non-tautological: with two different nil ranks the displayed set changes as the
+pivot moves (`UNMATCHED_SELECTOR.md` A8).
 
-**Work item:** U-3. **Gap:** G21(a).
+**Work item:** U-3. **Gap:** G21(a), G21(e). **Root cause:** G21(f) — a `ctsk`
+stores the live ctx, `occ-obj-rank` ignores it, `occ-obj-rank-max-decendent` reads
+it back.
 
 ## OG-12 — Editor policy shape ⬜ Not achieved
 
-**Acceptance criteria:** the editor spec is `(nil :positive :incremental
-:identity)` (or the fallback variant of OG-14); with candidates present it
-excludes rank-0 tasks and the pivot prunes the rest.
+**Acceptance criteria:** the editor spec is `(t :incremental :identity)` — the
+threshold shape of `UNMATCHED_SELECTOR.md` §3.5 — with `:incremental` **first**
+(a gate filter there replaces pruning) and the inversion carried by the nil
+context, not by `dir` (§5.3). With candidates present it excludes rank-0 tasks and
+the pivot prunes the rest; with every rank at 0 the list is not empty.
 
-**Work item:** U-4. **Gap:** G21(c).
+**Work item:** U-4. **Gap:** G21(c), G21(f), G21(g).
 
 ## OG-13 — Read-only ancestors in the editor list ⬜ Not achieved
 
@@ -243,11 +248,27 @@ rank fails is displayed, and `RET` on it prints `ReadOnly`.
 
 ## OG-14 — `:positive` versus fallback decided ⬜ Not achieved
 
-**Acceptance criteria:** the decision is recorded as a `Q` entry and reflected in
-the spec; if the fallback is chosen, an all-zero rank set still yields a
-non-empty list.
+**Acceptance criteria:** the direction and the rank-0 policy are decided together
+(`UNMATCHED_SELECTOR.md` §5.3), recorded as a `Q` entry and reflected in the spec.
+Under the recommended option the gate disappears: rank-0 tasks fall below the
+pivot, and an all-zero rank set still yields a non-empty list.
 
-**Work item:** U-6, `UNMATCHED_SELECTOR.md` §5.1.
+**Work items:** U-6, `UNMATCHED_SELECTOR.md` §5.1 and §5.3.
+
+## OG-28 — Direction is explicit, not implicit ⬜ Not achieved
+
+**Acceptance criteria:** a spec without a direction element is rejected loudly, or
+the direction is passed as an explicit keyword; it never silently defaults to `t`.
+
+**Work item:** U-9. **Gap:** G21(d) and the review note in
+`UNMATCHED_SELECTOR.md` §2.2.
+
+## OG-29 — Editor collection scope decided ⬜ Not achieved
+
+**Acceptance criteria:** the editor list's collection scope is either widened to
+match clock-in (`occ-collections-all`) or documented as default-plus-unnamed only.
+
+**Work item:** U-10. **Gap:** G21(h).
 
 ### Area 4 — Packaging correctness (M3)
 

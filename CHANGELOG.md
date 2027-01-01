@@ -12,6 +12,49 @@ entries diff against.
 
 ## [Unreleased]
 
+### Added
+
+- **Diagnosis of the unmatched selector**, in `UNMATCHED_SELECTOR.md` §2: the
+  cause chain (five links, ending at the tautology), a verdict on the
+  `filter-dir` hypothesis, the two rules a policy must obey, and the fix order
+  F1–F6. Seven defects now recorded (D1–D10). Three were found in this review:
+  - **D5** — under `dir = nil` the display test is `(>= pivot rank)` with
+    `rank = 0`, i.e. `(>= pivot 0)`: true for every pivot, so the list cannot
+    respond to the threshold keys.
+  - **D6** — a `ctsk` answers **two contexts**: the builder stores the live ctx,
+    `occ-obj-rank` ignores it, `occ-obj-rank-max-decendent` reads it back. The
+    invariant is broken at the object, not at the filter.
+  - **D10** — the **first** element of a spec owns the display closure, so a gate
+    filter there replaces threshold pruning with a one-shot comparison.
+- **The `filter-dir` question settled** (`UNMATCHED_SELECTOR.md` §2.2). Direction
+  is *applied* today: it travels as the leading bare element of the spec list, and
+  `occ-obj-build-dyn-filters-recursive` passes it down explicitly. The real gap is
+  that it is untyped data — a spec with no head element silently means `t`, and no
+  call site can override it (new work item U-9).
+- **Rule: `dir` flips gate filters** (§2.3). Under `dir = nil`, `:positive` keeps
+  *negatives* and `:negative` keeps positives, because `dir` reaches every spec in
+  the chain. Consequence: "opposite direction" and "exclude rank 0" are mutually
+  exclusive — the bottom end of a nil-context distribution always contains the
+  rank-0 tasks.
+- **New decision §5.3: which end the editor shows.** Recommends `dir = t` with the
+  inversion carried by the nil context, giving the policy `(t :incremental
+  :identity)` — no gate, and the §5.1 fallback emerges for free (all ranks 0 ⇒
+  pivot 0 ⇒ whole list).
+- New goals **OG-28** (direction explicit) and **OG-29** (editor collection
+  scope); new work items **U-9**, **U-10**; new acceptance criteria **A8–A10**.
+
+### Changed
+
+- **The target editor policy in `UNMATCHED_SELECTOR.md` §3.5 is superseded.** It
+  read `(nil :positive :incremental :identity)`, which cannot work twice over:
+  `:positive` first kills display pruning (D10), and under `dir = nil` the gate
+  means the opposite of its name. `PROJECT_UNDERSTANDING.md` §5.7 keeps both
+  wrong shapes with the reason, so they are not retried.
+- **G21** in `IMPLEMENTATION_PLAN.md` now carries the four further defects (e),
+  (f), (g), (h) plus the unsorted-`:incremental`-points note.
+- **`PROJECT_UNDERSTANDING.md` §5.8** records the review verdict and the three new
+  facts.
+
 ### Changed
 
 - **Branch policy: `agent/master` only.** `WORKFLOW.md` §Delivery and
