@@ -153,9 +153,9 @@
   "Return PLIST with FUN applied to each of its values via mapcan."
   (mapcan #'identity
           (occ-util-plist-mapcar #'(lambda (c))
-                                (list (cl-first c)
-                                      (funcall fun (nth 1 c)))
-                            plist)))
+                                 (list (cl-first c
+                                                 (funcall fun (nth 1 c))))
+                                 plist)))
 
 (defun occ-tsk-plist-from-org (plist)
   "Convert org PLIST of properties into an OCC task plist."
@@ -349,13 +349,13 @@ entries are rejected."
   (let ((collection (if collection      ;for when collection were not passed, like in (defun occ-current-tsk (&optional occ-other-allowed) ...)
                         (occ-obj-collection collection)
                       (occ-default-collection))))
-   (if (<= obj (point-max))
-     (save-restriction
-       (save-excursion
-         (goto-char obj)
-         (let ((builder (occ-obj-drived-tsk-builder collection
-                                                    subtree-level)))
-           (funcall builder nil)))))))
+    (if (<= obj (point-max)
+            (save-restriction
+              (save-excursion
+                (goto-char obj)
+                (let ((builder (occ-obj-drived-tsk-builder collection
+                                                           subtree-level)))
+                  (funcall builder nil))))))))
 
 (cl-defmethod occ-obj-make-tsk ((obj marker)
                                 &optional
@@ -365,12 +365,12 @@ entries are rejected."
   ;; (occ-debug "point %s" obj)
   (when (and (marker-buffer obj)
              (numberp (marker-position obj)))
-      (with-current-buffer (marker-buffer obj)
-        (when (<= (marker-position obj)
-                  (point-max))
-          (occ-obj-make-tsk (marker-position obj)
-                            (occ-obj-collection collection)
-                            subtree-level)))))
+    (with-current-buffer (marker-buffer obj)
+      (when (<= (marker-position obj)
+                (point-max))
+        (occ-obj-make-tsk (marker-position obj)
+                          (occ-obj-collection collection)
+                          subtree-level)))))
 
 (cl-defmethod occ-obj-make-tsk ((obj null)
                                 &optional
@@ -464,8 +464,8 @@ entries are rejected."
   "Clear the occ-ctx-hash context cache."
   (clrhash occ-ctx-hash))
 (defun occ-ctx-hashlen ()
- "Return the number of interned contexts in occ-ctx-hash."
- (hash-table-count occ-ctx-hash))
+  "Return the number of interned contexts in occ-ctx-hash."
+  (hash-table-count occ-ctx-hash))
 
 
 (cl-defmethod occ-obj-make-stat (&key average stddev variance)
@@ -578,7 +578,7 @@ fallback."
   (make-occ-ctxual-tsk :name nil
                        :tsk  tsk
                        :ctx  ctx))
-                       ;; :rank rank
+;; :rank rank
 
 (cl-defmethod occ-obj-build-ctxual-tsk-with ((tsk occ-tsk) ;ctor
                                              (ctx occ-ctx))
@@ -609,7 +609,7 @@ fallback."
     (make-occ-ctxual-tsk :name nil
                          :tsk  tsk
                          :ctx  ctx)))
-                         ;; :rank rank
+;; :rank rank
 
 (cl-defmethod occ-obj-make-ctxual-tsk ((obj occ-ctxual-tsk)
                                        &optional
@@ -645,7 +645,7 @@ fallback."
 The context is taken from point."
   (ignore ctx)
   (occ-obj-build-obj-with obj
-                            (occ-obj-make-ctx-at-point)))
+                          (occ-obj-make-ctx-at-point)))
 
 
 (cl-defmethod occ-obj-make-collection ((desc string)
@@ -813,6 +813,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                                    seq-closure-fn
                                    display-filter-closure-fn
                                    selectable-filter-closure-fn
+                                   points-closure-fn
+                                   pivot-closure-fn
                                    increment-closure-fn
                                    decrement-closure-fn
                                    reset-closure-fn
@@ -823,6 +825,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                        :seq-closure-fn seq-closure-fn
                        :display-filter-closure-fn display-filter-closure-fn
                        :selectable-filter-closure-fn selectable-filter-closure-fn
+                       :points-closure-fn points-closure-fn
+                       :pivot-closure-fn pivot-closure-fn
                        :increment-closure-fn increment-closure-fn
                        :decrement-closure-fn decrement-closure-fn
                        :reset-closure-fn reset-closure-fn
@@ -834,6 +838,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                                     seq-closure-fn
                                     display-filter-closure-fn
                                     selectable-filter-closure-fn
+                                    points-closure-fn
+                                    pivot-closure-fn
                                     increment-closure-fn
                                     decrement-closure-fn
                                     reset-closure-fn
@@ -844,6 +850,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                            :seq-closure-fn seq-closure-fn
                            :display-filter-closure-fn display-filter-closure-fn
                            :selectable-filter-closure-fn selectable-filter-closure-fn
+                           :points-closure-fn points-closure-fn
+                           :pivot-closure-fn pivot-closure-fn
                            :increment-closure-fn increment-closure-fn
                            :decrement-closure-fn decrement-closure-fn
                            :reset-closure-fn reset-closure-fn
@@ -859,6 +867,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                                             seq-closure-fn
                                             display-filter-closure-fn
                                             selectable-filter-closure-fn
+                                            points-closure-fn
+                                            pivot-closure-fn
                                             increment-closure-fn
                                             decrement-closure-fn
                                             reset-closure-fn)
@@ -868,6 +878,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                                 :seq-closure-fn seq-closure-fn
                                 :display-filter-closure-fn display-filter-closure-fn
                                 :selectable-filter-closure-fn selectable-filter-closure-fn
+                                :points-closure-fn points-closure-fn
+                                :pivot-closure-fn pivot-closure-fn
                                 :increment-closure-fn increment-closure-fn
                                 :decrement-closure-fn decrement-closure-fn
                                 :reset-closure-fn reset-closure-fn
@@ -884,6 +896,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                                              seq-closure-fn
                                              display-filter-closure-fn
                                              selectable-filter-closure-fn
+                                             points-closure-fn
+                                             pivot-closure-fn
                                              increment-closure-fn
                                              decrement-closure-fn
                                              reset-closure-fn)
@@ -896,6 +910,8 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
                                     :seq-closure-fn seq-closure-fn
                                     :display-filter-closure-fn display-filter-closure-fn
                                     :selectable-filter-closure-fn selectable-filter-closure-fn
+                                    :points-closure-fn points-closure-fn
+                                    :pivot-closure-fn pivot-closure-fn
                                     :increment-closure-fn increment-closure-fn
                                     :decrement-closure-fn decrement-closure-fn
                                     :reset-closure-fn reset-closure-fn))
@@ -924,7 +940,7 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
   "Make-ap-normal specialization on a head keywords AP-OBJ."
   (let* ((keywords  (cl-rest ap-obj))
          (callables (occ-helm-callables-get keywords)))
-   (make-occ-ap-normal :callables callables)))
+    (make-occ-ap-normal :callables callables)))
 
 
 (cl-defmethod occ-obj-make-ap-transf ((ap-obj list))
@@ -1062,7 +1078,7 @@ DESC SPEC DEPTH LIMIT RANK and LEVEL configure the collection."
   "Build-ap-transf specialization on null AP-OBJ using OPTIONAL-OBJ."
   (ignore ap-obj)
   (if optional-obj
-        (occ-obj-build-ap-transf optional-obj)))
+      (occ-obj-build-ap-transf optional-obj)))
 
 ;; ctor
 
